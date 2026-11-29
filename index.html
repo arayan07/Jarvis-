@@ -3,64 +3,46 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>J.A.R.V.I.S.</title>
+<title>J.A.R.V.I.S. (Offline Vision)</title>
 <style>
   :root { --cyan: #00e5ff; --dark: #03080d; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
     background: radial-gradient(circle at center, #062a3a 0%, var(--dark) 70%);
-    color: var(--cyan);
-    font-family: "Segoe UI", Roboto, sans-serif;
-    min-height: 100vh;
-    display: flex; flex-direction: column; align-items: center;
-    padding: 20px;
+    color: var(--cyan); font-family: "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 20px;
   }
   h1 { letter-spacing: 6px; font-weight: 300; margin-bottom: 6px; text-shadow: 0 0 12px var(--cyan); }
-  .status { font-size: 14px; opacity: 0.8; margin-bottom: 16px; text-align: center; min-height: 20px; }
+  .status { font-size: 14px; opacity: 0.8; margin-bottom: 14px; text-align: center; min-height: 20px; }
   .cam-wrap {
-    position: relative; width: min(640px, 95vw); aspect-ratio: 4/3;
+    position: relative; width: min(560px, 95vw);
     border: 2px solid var(--cyan); border-radius: 16px;
-    box-shadow: 0 0 25px rgba(0,229,255,0.4); overflow: hidden;
+    box-shadow: 0 0 25px rgba(0,229,255,0.4); overflow: hidden; background: #000;
   }
-  video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
-  .hud {
-    position: absolute; inset: 0; pointer-events: none;
-    background: repeating-linear-gradient(0deg, rgba(0,229,255,0.04) 0 2px, transparent 2px 4px);
-  }
-  .pulse {
-    width: 18px; height: 18px; border-radius: 50%; background: var(--cyan);
-    margin: 20px auto; box-shadow: 0 0 20px var(--cyan);
-    animation: pulse 1.5s infinite;
-  }
-  .pulse.thinking { animation-duration: 0.5s; }
-  @keyframes pulse { 0%,100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.6); opacity: 0.4; } }
+  #cam { display: block; width: 100%; height: auto; }
+  #overlay { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+  .hud { position: absolute; inset: 0; pointer-events: none;
+    background: repeating-linear-gradient(0deg, rgba(0,229,255,0.04) 0 2px, transparent 2px 4px); }
   button {
     background: transparent; color: var(--cyan); border: 1px solid var(--cyan);
-    padding: 12px 28px; border-radius: 30px; font-size: 16px; cursor: pointer; margin: 8px;
+    padding: 12px 24px; border-radius: 30px; font-size: 15px; cursor: pointer; margin: 6px;
   }
   button:hover { background: rgba(0,229,255,0.15); }
-  button:disabled { opacity: 0.4; cursor: default; }
   .hidden { display: none !important; }
   #modes { display: flex; gap: 16px; margin-top: 20px; flex-wrap: wrap; justify-content: center; }
   #modes button { padding: 18px 40px; font-size: 18px; }
-  #keyBox { margin-top: 24px; display: flex; flex-direction: column; align-items: center; gap: 8px; width: min(520px, 95vw); }
-  #keyInput {
-    width: 100%; background: transparent; color: var(--cyan);
-    border: 1px solid var(--cyan); border-radius: 30px; padding: 12px 18px; font-size: 15px; outline: none;
-  }
-  #keyNote { font-size: 12px; opacity: 0.7; text-align: center; }
+  #tools { margin-top: 6px; text-align: center; }
   #log {
-    margin-top: 16px; width: min(640px, 95vw); height: 240px; overflow-y: auto;
+    margin-top: 14px; width: min(560px, 95vw); height: 240px; overflow-y: auto;
     border: 1px solid rgba(0,229,255,0.3); border-radius: 10px; padding: 12px;
     font-size: 15px; line-height: 1.5; white-space: pre-wrap;
   }
   #log .you { color: #9ff; margin-bottom: 8px; }
   #log .jarvis { color: var(--cyan); margin-bottom: 8px; }
-  #chatRow { display: flex; gap: 8px; width: min(640px, 95vw); margin-top: 12px; }
+  #chatRow { display: flex; gap: 8px; width: min(560px, 95vw); margin-top: 10px; }
   #chatInput {
     flex: 1; background: transparent; color: var(--cyan);
-    border: 1px solid var(--cyan); border-radius: 30px;
-    padding: 12px 18px; font-size: 16px; outline: none;
+    border: 1px solid var(--cyan); border-radius: 30px; padding: 12px 18px; font-size: 16px; outline: none;
   }
   #chatInput::placeholder { color: rgba(0,229,255,0.5); }
   #chatRow button { margin: 0; }
@@ -71,68 +53,296 @@
 <h1>J.A.R.V.I.S.</h1>
 <div class="status" id="status">Choose how you want to talk to me.</div>
 
-<!-- Mode selection -->
 <div id="setup">
   <div id="modes">
     <button id="chatModeBtn">Chat (type)</button>
     <button id="voiceModeBtn">Voice (speak)</button>
   </div>
-  <div id="keyBox">
-    <input id="keyInput" type="password" placeholder="Paste your Gemini API key" autocomplete="off">
-    <div id="keyNote">Your key is saved only in this browser. Get a free key at aistudio.google.com.</div>
-  </div>
 </div>
 
-<!-- Shown after choosing a mode -->
 <div id="session" class="hidden">
   <div class="cam-wrap">
     <video id="cam" autoplay playsinline muted></video>
+    <canvas id="overlay"></canvas>
     <div class="hud"></div>
   </div>
-  <div class="pulse" id="pulse"></div>
-
-  <div>
+  <div id="tools">
+    <button id="scanBtn">Obstacle Scan: On</button>
     <button id="muteBtn">Mute Voice</button>
     <button id="backBtn">Back</button>
   </div>
-
   <div id="log"></div>
-
-  <div id="chatRow" class="hidden">
-    <input id="chatInput" type="text" placeholder="Ask anything, or 'what do you see?'" autocomplete="off">
+  <div id="chatRow">
+    <input id="chatInput" type="text" placeholder="Type here, e.g. what do you see, what time is it, 12*7" autocomplete="off">
     <button id="sendBtn">Send</button>
   </div>
 </div>
 
 <canvas id="grab" class="hidden"></canvas>
 
+<!-- Object detection model (runs in the browser, no API key) -->
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+
 <script>
 const $ = id => document.getElementById(id);
-const video = $("cam"), statusEl = $("status"), logEl = $("log");
+const video = $("cam"), overlay = $("overlay"), statusEl = $("status"), logEl = $("log");
 const setupEl = $("setup"), sessionEl = $("session");
-const pulse = $("pulse"), muteBtn = $("muteBtn"), backBtn = $("backBtn");
-const chatRow = $("chatRow"), chatInput = $("chatInput"), sendBtn = $("sendBtn");
-const keyInput = $("keyInput"), grab = $("grab");
+const muteBtn = $("muteBtn"), backBtn = $("backBtn"), scanBtn = $("scanBtn");
+const chatInput = $("chatInput"), sendBtn = $("sendBtn"), grab = $("grab");
+const chatRow = $("chatRow");
 
-const MODEL = "gemini-3.8";
-const SYSTEM = `You are J.A.R.V.I.S., a calm, witty, highly capable AI assistant in the style of Iron Man's Jarvis. Address the user as "sir" occasionally, not in every line. Answer any question clearly and helpfully. When an image from the user's camera is attached, describe and analyze it as asked, and say so plainly if the image is unclear. Keep answers concise unless the user asks for detail. Do not use markdown formatting, bullet symbols, or emojis, because your replies may be read aloud.`;
+let stream = null, mode = null, recognition = null, listening = false;
+let voiceMuted = false, jarvisVoice = null;
+let prevFrame = null, teaching = null;
+const LEARN_KEY = "jarvisLearned";
+let learned = JSON.parse(localStorage.getItem(LEARN_KEY) || "[]");
 
-let stream = null;
-let mode = null;              // "chat" or "voice"
-let recognition = null;
-let listening = false;
-let voiceMuted = false;
-let jarvisVoice = null;
-let busy = false;
-let history = [];             // conversation memory, kept short
-let apiKey = localStorage.getItem("jarvisGeminiKey") || "";
-keyInput.value = apiKey;
-keyInput.addEventListener("change", () => {
-  apiKey = keyInput.value.trim();
-  localStorage.setItem("jarvisGeminiKey", apiKey);
-});
+// ---------- Obstacle detection ----------
+let vision = null;            // loaded COCO-SSD model
+let scanOn = true;
+let scanTimer = null, scanBusy = false;
+let detections = [];          // latest detections, used for boxes and answers
+let lastSpoken = 0;
+const NEAR_RATIO = 0.15;      // box covering more than 15% of the frame counts as "near"
 
-// ---------- Voice output ----------
+function isNear(d) {
+  const vw = video.videoWidth || 1, vh = video.videoHeight || 1;
+  return (d.bbox[2] * d.bbox[3]) / (vw * vh) > NEAR_RATIO;
+}
+
+async function loadVision() {
+  if (vision) return true;
+  statusEl.textContent = "Loading vision model (first time only, needs internet)...";
+  try {
+    if (typeof cocoSsd === "undefined") throw new Error("library not loaded");
+    vision = await cocoSsd.load();
+    statusEl.textContent = "Vision ready. Obstacles will be boxed.";
+    return true;
+  } catch (e) {
+    statusEl.textContent = "Obstacle detection unavailable (" + e.message + "). Chat and other tools still work.";
+    return false;
+  }
+}
+
+function drawBoxes() {
+  const w = video.clientWidth, h = video.clientHeight;
+  overlay.width = w; overlay.height = h;
+  const ctx = overlay.getContext("2d");
+  ctx.clearRect(0, 0, w, h);
+  if (!scanOn) return;
+  const sx = w / (video.videoWidth || 1), sy = h / (video.videoHeight || 1);
+
+  for (const d of detections) {
+    const [x, y, bw, bh] = d.bbox;
+    const near = isNear(d);
+    const color = near ? "#ff3b3b" : "#00ff9c";
+    const label = d.class + " " + Math.round(d.score * 100) + "%" + (near ? " NEAR" : "");
+    const bx = x * sx, by = y * sy, bwd = bw * sx, bhd = bh * sy;
+
+    ctx.strokeStyle = color; ctx.lineWidth = 3;
+    ctx.strokeRect(bx, by, bwd, bhd);
+
+    ctx.font = "bold 14px sans-serif";
+    const tw = ctx.measureText(label).width + 10;
+    const ty = by > 22 ? by - 22 : by;
+    ctx.fillStyle = color;
+    ctx.fillRect(bx, ty, tw, 22);
+    ctx.fillStyle = "#000";
+    ctx.fillText(label, bx + 5, ty + 16);
+  }
+}
+
+async function scanOnce() {
+  if (!scanOn || !vision || !video.videoWidth || scanBusy) return;
+  scanBusy = true;
+  try {
+    const preds = await vision.detect(video, 8);
+    detections = preds.filter(p => p.score >= 0.5);
+    drawBoxes();
+    announceNear();
+  } catch (e) { /* skip this frame */ }
+  scanBusy = false;
+}
+
+function announceNear() {
+  const near = detections.filter(isNear);
+  if (!near.length) return;
+  const now = Date.now();
+  if (now - lastSpoken < 4000) return;          // avoid repeating the warning every frame
+  lastSpoken = now;
+  const names = [...new Set(near.map(d => d.class))].join(" and ");
+  reply("Obstacle close ahead: " + names + ", sir.");
+}
+
+function describeScene() {
+  if (!scanOn) return "Obstacle scan is off, sir. Turn it on to scan the room.";
+  if (!vision) return "The vision model is not loaded, sir. Check your internet connection and try again.";
+  if (!detections.length) return "I see no obstacles in view, sir.";
+  const parts = detections.map(d => d.class + (isNear(d) ? " (close)" : ""));
+  return "I can see: " + parts.join(", ") + ", sir.";
+}
+
+function startScanLoop() {
+  stopScanLoop();
+  scanTimer = setInterval(scanOnce, 250);
+}
+function stopScanLoop() {
+  if (scanTimer) clearInterval(scanTimer);
+  scanTimer = null;
+  detections = [];
+  const ctx = overlay.getContext("2d");
+  ctx.clearRect(0, 0, overlay.width, overlay.height);
+}
+
+// ---------- Built-in knowledge (keyword matching) ----------
+const KNOWLEDGE = [
+  { keys: ["hello", "hi", "hey", "greetings"],
+    answers: ["Hello sir. At your service.", "Good to see you, sir. How may I help?"] },
+  { keys: ["how are you", "how do you feel", "how's it going"],
+    answers: ["All systems are operating within normal parameters, sir."] },
+  { keys: ["your name", "who are you", "what are you"],
+    answers: ["I am J.A.R.V.I.S., a personal assistant that runs entirely inside this page, sir."] },
+  { keys: ["who made you", "who created you", "creator"],
+    answers: ["I was built as a browser project. I have no connection to any outside AI, sir."] },
+  { keys: ["thank", "thanks", "thank you"],
+    answers: ["You are welcome, sir.", "Always a pleasure."] },
+  { keys: ["bye", "goodbye", "good night"],
+    answers: ["Goodbye, sir. I will be here when you need me."] },
+  { keys: ["joke", "funny", "make me laugh"],
+    answers: ["Why do programmers prefer dark mode? Because light attracts bugs, sir."] },
+  { keys: ["help", "what can you do", "commands"],
+    answers: ["I can tell the time and date, do arithmetic like 45*3, take a snapshot, spot obstacles and box them in the view, describe the colour in front of the camera, detect movement, open YouTube or Google, search the web, and learn new answers. Say teach to add one."] }
+];
+
+function normalize(s) { return s.toLowerCase().replace(/[^a-z0-9*+\-/().\s']/g, " ").replace(/\s+/g, " ").trim(); }
+
+function scoreMatch(input, keys) {
+  let score = 0;
+  for (const k of keys) {
+    if (new RegExp("\\b" + k.replace(/\s+/g, "\\s+") + "\\b").test(input)) score += k.split(" ").length;
+  }
+  return score;
+}
+
+function pickAnswer(list) { return list[Math.floor(Math.random() * list.length)]; }
+
+// ---------- Local tools ----------
+function safeMath(expr) {
+  if (!/^[\d\s+\-*/().]+$/.test(expr) || !/\d/.test(expr)) return null;
+  try {
+    const v = Function('"use strict"; return (' + expr + ')')();
+    return Number.isFinite(v) ? v : null;
+  } catch (e) { return null; }
+}
+
+function colorName(r, g, b) {
+  const max = Math.max(r, g, b), min = Math.min(r, g, b);
+  if (max < 50) return "black";
+  if (min > 200) return "white";
+  if (max - min < 25) return max > 150 ? "light grey" : "grey";
+  if (r >= g && r >= b) return g > b + 40 ? "orange or yellow" : (b > g + 30 ? "magenta or pink" : "red");
+  if (g >= r && g >= b) return b > r + 30 ? "cyan or teal" : "green";
+  return r > g + 30 ? "purple" : "blue";
+}
+
+function frameFromCamera() {
+  if (!video.videoWidth) return null;
+  grab.width = 160; grab.height = Math.round(160 * video.videoHeight / video.videoWidth);
+  const ctx = grab.getContext("2d", { willReadFrequently: true });
+  ctx.drawImage(video, 0, 0, grab.width, grab.height);
+  return ctx.getImageData(0, 0, grab.width, grab.height);
+}
+
+function describeColour() {
+  const img = frameFromCamera();
+  if (!img) return "The camera is not ready yet, sir.";
+  const cx = img.width / 2, cy = img.height / 2, span = 12;
+  let r = 0, g = 0, b = 0, n = 0;
+  for (let y = cy - span; y < cy + span; y++) for (let x = cx - span; x < cx + span; x++) {
+    const i = (y * img.width + x) * 4;
+    r += img.data[i]; g += img.data[i + 1]; b += img.data[i + 2]; n++;
+  }
+  return "The centre of the frame looks " + colorName(r / n, g / n, b / n) + ", sir. This is a rough estimate from pixel colour.";
+}
+
+function checkMotion() {
+  const img = frameFromCamera();
+  if (!img) return "The camera is not ready yet, sir.";
+  if (!prevFrame) { prevFrame = img; return "Motion sensor calibrating. Ask again in a moment, sir."; }
+  let diff = 0;
+  for (let i = 0; i < img.data.length; i += 4) {
+    diff += Math.abs(img.data[i] - prevFrame.data[i]) + Math.abs(img.data[i + 1] - prevFrame.data[i + 1]);
+  }
+  prevFrame = img;
+  const level = diff / (img.width * img.height);
+  return level > 25 ? "Movement detected in the room, sir." : "The room is still, sir.";
+}
+
+function takeSnapshot() {
+  if (!video.videoWidth) return "The camera is not ready yet, sir.";
+  const c = document.createElement("canvas");
+  c.width = video.videoWidth; c.height = video.videoHeight;
+  c.getContext("2d").drawImage(video, 0, 0);
+  const a = document.createElement("a");
+  a.href = c.toDataURL("image/jpeg", 0.9);
+  a.download = "jarvis_snapshot_" + Date.now() + ".jpg";
+  a.click();
+  return "Snapshot saved, sir.";
+}
+
+// ---------- Brain: decide what to say ----------
+function think(raw) {
+  const input = normalize(raw.replace(/^jarvis[,.!?]?\s*/i, ""));
+
+  if (teaching) {
+    learned.push({ keys: [teaching], answers: [raw.trim()] });
+    localStorage.setItem(LEARN_KEY, JSON.stringify(learned));
+    const phrase = teaching;
+    teaching = null;
+    return "Learned. When you say \"" + phrase + "\", I will answer with what you just told me, sir.";
+  }
+
+  if (/^teach( me)?\b/.test(input)) {
+    const phrase = input.replace(/^teach( me)?\s*/, "").replace(/^(that|when i say)\s*/, "").trim();
+    if (!phrase) return "What should I learn to recognise, sir?";
+    teaching = phrase;
+    return "Understood. What should I say when you ask \"" + phrase + "\"?";
+  }
+
+  if (/\b(what do you see|what's in front|whats in front|obstacles?|objects?|anything ahead|what is ahead)\b/.test(input)) return describeScene();
+  if (/\b(time)\b/.test(input)) return "The time is " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) + ", sir.";
+  if (/\b(date|today|day is it)\b/.test(input)) return "Today is " + new Date().toLocaleDateString(undefined, { weekday: "long", year: "numeric", month: "long", day: "numeric" }) + ".";
+  if (/\b(snapshot|take a photo|take photo|take a picture)\b/.test(input)) return takeSnapshot();
+  if (/\b(colou?r)\b/.test(input)) return describeColour();
+  if (/\b(motion|movement|moving|anyone there)\b/.test(input)) return checkMotion();
+  if (/\bopen youtube\b/.test(input)) { window.open("https://www.youtube.com", "_blank"); return "Opening YouTube, sir."; }
+  if (/\bopen google\b/.test(input)) { window.open("https://www.google.com", "_blank"); return "Opening Google, sir."; }
+  if (/\b(search|look up|google)\b/.test(input)) {
+    const q = input.replace(/.*(search for|search|look up|google)\s*/, "").trim();
+    window.open("https://www.google.com/search?q=" + encodeURIComponent(q), "_blank");
+    return "Searching for " + q + ", sir.";
+  }
+
+  const mathPart = input.replace(/^(what is|what's|calculate|compute|how much is)\s*/, "");
+  const result = safeMath(mathPart);
+  if (result !== null) return mathPart + " equals " + result + ", sir.";
+
+  for (const item of learned) {
+    if (input.includes(item.keys[0])) return item.answers[0];
+  }
+
+  let best = null, bestScore = 0;
+  for (const item of [...KNOWLEDGE]) {
+    const s = scoreMatch(input, item.keys);
+    if (s > bestScore) { best = item; bestScore = s; }
+  }
+  if (best) return pickAnswer(best.answers);
+
+  return "I do not know how to answer that yet, sir. Say teach followed by the phrase, and I will learn it. Ask for help to see what I can do.";
+}
+
+// ---------- Output ----------
 function pickVoice() {
   const voices = speechSynthesis.getVoices();
   jarvisVoice = voices.find(v => /en-IN/i.test(v.lang)) ||
@@ -144,11 +354,8 @@ speechSynthesis.onvoiceschanged = pickVoice;
 function speak(text) {
   if (voiceMuted || mode !== "voice") return;
   speechSynthesis.cancel();
-  const clean = text.replace(/[*#`_>]/g, "");
-  const u = new SpeechSynthesisUtterance(clean);
-  u.voice = jarvisVoice;
-  u.rate = 1;
-  u.pitch = 0.9;
+  const u = new SpeechSynthesisUtterance(text);
+  u.voice = jarvisVoice; u.rate = 1; u.pitch = 0.9;
   speechSynthesis.speak(u);
 }
 
@@ -160,117 +367,16 @@ function addLog(who, text) {
   logEl.scrollTop = logEl.scrollHeight;
 }
 
-function reply(text) {
-  addLog("jarvis", text);
-  speak(text);
-}
+function reply(text) { addLog("jarvis", text); speak(text); }
 
-// ---------- Camera snapshot as base64 JPEG ----------
-function captureFrame() {
-  if (!video.videoWidth) return null;
-  const maxW = 768;                              // smaller image = faster and cheaper
-  const scale = Math.min(1, maxW / video.videoWidth);
-  grab.width = Math.round(video.videoWidth * scale);
-  grab.height = Math.round(video.videoHeight * scale);
-  grab.getContext("2d").drawImage(video, 0, 0, grab.width, grab.height);
-  return grab.toDataURL("image/jpeg", 0.8).split(",")[1];
-}
-
-// ---------- Gemini API ----------
-const VISION_WORDS = /\b(see|look|image|picture|photo|camera|this|that|these|those|here|front of me|in front|around|read|color|colour|object|currency|note|product|obstacle|what is it|what's this|what am i)\b/i;
-
-async function askGemini(text) {
-  if (!apiKey) throw new Error("Please paste your Gemini API key on the start screen first.");
-
-  const wantsImage = VISION_WORDS.test(text) && stream && video.videoWidth;
-  const parts = [];
-  if (wantsImage) {
-    parts.push({ inlineData: { mimeType: "image/jpeg", data: captureFrame() } });
-  }
-  parts.push({ text });
-
-  // Build contents: short text history, then the current message (with image if needed)
-  const contents = [
-    ...history.slice(-12),
-    { role: "user", parts }
-  ];
-
-  const url = "https://generativelanguage.googleapis.com/v1beta/models/" + MODEL + ":generateContent";
-  const res = await fetch(url, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "x-goog-api-key": apiKey
-    },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: SYSTEM }] },
-      contents,
-      generationConfig: { maxOutputTokens: 800, temperature: 0.7 }
-    })
-  });
-
-  if (!res.ok) {
-    const errText = await res.text();
-    throw new Error("API error " + res.status + ": " + errText.slice(0, 200));
-  }
-  const data = await res.json();
-  const candidate = data.candidates && data.candidates[0];
-  const answer = (candidate?.content?.parts || [])
-    .map(p => p.text || "")
-    .join("")
-    .trim();
-  if (!answer) throw new Error("The model returned no answer. It may have been blocked by a safety filter.");
-
-  // Store text only, so memory stays light
-  history.push({ role: "user", parts: [{ text: (wantsImage ? "[camera image] " : "") + text }] });
-  history.push({ role: "model", parts: [{ text: answer }] });
-  return answer;
-}
-
-// ---------- Commands handled locally (no API needed) ----------
-function takeSnapshot() {
-  const frame = captureFrame();
-  if (!frame) return reply("The camera is not ready yet, sir.");
-  const a = document.createElement("a");
-  a.href = "data:image/jpeg;base64," + frame;
-  a.download = "jarvis_snapshot_" + Date.now() + ".jpg";
-  a.click();
-  reply("Snapshot saved.");
-}
-
-function localCommand(c) {
-  if (/\btake (a )?(photo|picture|snapshot)\b|\bsnapshot\b/.test(c)) { takeSnapshot(); return true; }
-  if (/\bopen youtube\b/.test(c)) { reply("Opening YouTube."); window.open("https://www.youtube.com", "_blank"); return true; }
-  if (/\bopen google\b/.test(c)) { reply("Opening Google."); window.open("https://www.google.com", "_blank"); return true; }
-  if (/\bunmute\b/.test(c)) { voiceMuted = false; muteBtn.textContent = "Mute Voice"; reply("Voice restored."); return true; }
-  if (/\bmute\b/.test(c)) { voiceMuted = true; muteBtn.textContent = "Unmute Voice"; addLog("jarvis", "Voice muted."); return true; }
-  return false;
-}
-
-// ---------- Main handler ----------
-async function handleInput(raw) {
+function handleInput(raw) {
   const text = raw.trim();
   if (!text) return;
+  addLog("you", text);
   const lower = text.toLowerCase();
-
-  if (localCommand(lower)) return;
-  if (busy) { addLog("jarvis", "One moment, sir. I am still processing the last request."); return; }
-
-  busy = true;
-  pulse.classList.add("thinking");
-  statusEl.textContent = "Processing...";
-  try {
-    const answer = await askGemini(text);
-    reply(answer);
-  } catch (err) {
-    reply("I could not complete that. " + err.message);
-  } finally {
-    busy = false;
-    pulse.classList.remove("thinking");
-    statusEl.textContent = mode === "voice"
-      ? "Voice mode. Say \"Jarvis\" followed by your question."
-      : "Chat mode. Type your question below.";
-  }
+  if (/\bunmute\b/.test(lower)) { voiceMuted = false; muteBtn.textContent = "Mute Voice"; return reply("Voice restored."); }
+  if (/\bmute\b/.test(lower)) { voiceMuted = true; muteBtn.textContent = "Unmute Voice"; return addLog("jarvis", "Voice muted."); }
+  reply(think(text));
 }
 
 // ---------- Chat mode ----------
@@ -278,47 +384,33 @@ function sendChat() {
   const text = chatInput.value.trim();
   if (!text) return;
   chatInput.value = "";
-  addLog("you", text);
-  handleInput(text.replace(/^jarvis[,.!?]?\s*/i, ""));
+  handleInput(text);
 }
 
-// ---------- Voice mode (always listening) ----------
+// ---------- Voice mode ----------
 function startRecognition() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) {
-    statusEl.textContent = "Speech recognition is not supported in this browser. Use Chrome or Edge, or choose Chat.";
-    return false;
-  }
+  if (!SR) { statusEl.textContent = "Voice needs Chrome or Edge. Use Chat instead."; return false; }
   recognition = new SR();
   recognition.continuous = true;
   recognition.interimResults = false;
   recognition.lang = "en-IN";
-
   recognition.onresult = (event) => {
     const result = event.results[event.results.length - 1];
     if (!result.isFinal) return;
     const said = result[0].transcript.trim();
     const m = said.match(/jarvis[,.!?]?\s*(.*)/i);   // wake word required
     if (!m) return;
-    addLog("you", said);
-    const command = m[1].trim();
-    if (command) handleInput(command);
-    else reply("Yes, sir?");
+    const cmd = m[1].trim();
+    if (!cmd) return reply("Yes, sir?");
+    handleInput(cmd);
   };
-
   recognition.onend = () => {
-    if (listening) {
-      try { recognition.start(); } catch (e) { setTimeout(() => listening && recognition.start(), 300); }
-    }
+    if (listening) { try { recognition.start(); } catch (e) { setTimeout(() => listening && recognition.start(), 300); } }
   };
-
   recognition.onerror = (e) => {
-    if (e.error === "not-allowed") {
-      statusEl.textContent = "Microphone permission denied. Allow it in your browser settings.";
-      listening = false;
-    }
+    if (e.error === "not-allowed") { statusEl.textContent = "Microphone permission denied."; listening = false; }
   };
-
   listening = true;
   recognition.start();
   return true;
@@ -328,47 +420,44 @@ function stopAll() {
   listening = false;
   if (recognition) { try { recognition.stop(); } catch (e) {} recognition = null; }
   speechSynthesis.cancel();
+  stopScanLoop();
   if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
   video.srcObject = null;
 }
 
-// ---------- Choose mode ----------
+// ---------- Start ----------
 async function startMode(chosen) {
-  if (!apiKey) {
-    statusEl.textContent = "Paste your Gemini API key first, sir.";
-    keyInput.focus();
-    return;
-  }
   mode = chosen;
   const wantsVoice = chosen === "voice";
   try {
     stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: "user" },
+      video: { facingMode: "environment" },   // rear camera on phones, webcam on laptops
       audio: wantsVoice ? { echoCancellation: true, noiseSuppression: true } : false
-    });
+    }).catch(() => navigator.mediaDevices.getUserMedia({
+      video: true,
+      audio: wantsVoice ? { echoCancellation: true, noiseSuppression: true } : false
+    }));
   } catch (err) {
     statusEl.textContent = "Could not access " + (wantsVoice ? "camera or microphone" : "camera") + ": " + err.message;
-    mode = null;
-    return;
+    mode = null; return;
   }
-
   video.srcObject = stream;
+  await video.play().catch(() => {});
   setupEl.classList.add("hidden");
   sessionEl.classList.remove("hidden");
   logEl.innerHTML = "";
-  history = [];
-
-  pulse.classList.toggle("hidden", !wantsVoice);
+  pickVoice();
   muteBtn.classList.toggle("hidden", !wantsVoice);
   chatRow.classList.toggle("hidden", wantsVoice);
 
-  pickVoice();
+  if (vision === null) await loadVision();
+  if (scanOn && vision) startScanLoop();
 
   if (wantsVoice) {
-    statusEl.textContent = "Voice mode. Say \"Jarvis\" followed by your question.";
+    statusEl.textContent = "Voice mode. Say \"Jarvis\" followed by your command.";
     if (startRecognition()) reply("Systems online. Good to see you, sir.");
   } else {
-    statusEl.textContent = "Chat mode. Type your question below.";
+    statusEl.textContent = "Chat mode. Type below.";
     reply("Systems online. How may I help you, sir?");
     chatInput.focus();
   }
@@ -376,26 +465,23 @@ async function startMode(chosen) {
 
 $("chatModeBtn").addEventListener("click", () => startMode("chat"));
 $("voiceModeBtn").addEventListener("click", () => startMode("voice"));
-
 sendBtn.addEventListener("click", sendChat);
 chatInput.addEventListener("keydown", e => { if (e.key === "Enter") sendChat(); });
-
 muteBtn.addEventListener("click", () => {
   voiceMuted = !voiceMuted;
   muteBtn.textContent = voiceMuted ? "Unmute Voice" : "Mute Voice";
 });
-
+scanBtn.addEventListener("click", () => {
+  scanOn = !scanOn;
+  scanBtn.textContent = "Obstacle Scan: " + (scanOn ? "On" : "Off");
+  if (scanOn && vision && stream) startScanLoop(); else stopScanLoop();
+});
 backBtn.addEventListener("click", () => {
-  stopAll();
-  mode = null;
+  stopAll(); mode = null; teaching = null; prevFrame = null;
   sessionEl.classList.add("hidden");
   setupEl.classList.remove("hidden");
   statusEl.textContent = "Choose how you want to talk to me.";
 });
-
-if ("wakeLock" in navigator) {
-  navigator.wakeLock.request("screen").catch(() => {});
-}
 </script>
 </body>
 </html>
