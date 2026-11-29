@@ -16,7 +16,7 @@
     padding: 20px;
   }
   h1 { letter-spacing: 6px; font-weight: 300; margin-bottom: 6px; text-shadow: 0 0 12px var(--cyan); }
-  .status { font-size: 14px; opacity: 0.8; margin-bottom: 16px; text-align: center; }
+  .status { font-size: 14px; opacity: 0.8; margin-bottom: 16px; text-align: center; min-height: 20px; }
   .cam-wrap {
     position: relative; width: min(640px, 95vw); aspect-ratio: 4/3;
     border: 2px solid var(--cyan); border-radius: 16px;
@@ -32,6 +32,7 @@
     margin: 20px auto; box-shadow: 0 0 20px var(--cyan);
     animation: pulse 1.5s infinite;
   }
+  .pulse.thinking { animation-duration: 0.5s; }
   @keyframes pulse { 0%,100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.6); opacity: 0.4; } }
   button {
     background: transparent; color: var(--cyan); border: 1px solid var(--cyan);
@@ -40,15 +41,21 @@
   button:hover { background: rgba(0,229,255,0.15); }
   button:disabled { opacity: 0.4; cursor: default; }
   .hidden { display: none !important; }
-  #modes { display: flex; gap: 16px; margin-top: 30px; flex-wrap: wrap; justify-content: center; }
+  #modes { display: flex; gap: 16px; margin-top: 20px; flex-wrap: wrap; justify-content: center; }
   #modes button { padding: 18px 40px; font-size: 18px; }
-  #log {
-    margin-top: 16px; width: min(640px, 95vw); height: 180px; overflow-y: auto;
-    border: 1px solid rgba(0,229,255,0.3); border-radius: 10px; padding: 12px;
-    font-size: 15px; line-height: 1.5;
+  #keyBox { margin-top: 24px; display: flex; flex-direction: column; align-items: center; gap: 8px; width: min(520px, 95vw); }
+  #keyInput {
+    width: 100%; background: transparent; color: var(--cyan);
+    border: 1px solid var(--cyan); border-radius: 30px; padding: 12px 18px; font-size: 15px; outline: none;
   }
-  #log .you { color: #9ff; }
-  #log .jarvis { color: var(--cyan); }
+  #keyNote { font-size: 12px; opacity: 0.7; text-align: center; }
+  #log {
+    margin-top: 16px; width: min(640px, 95vw); height: 240px; overflow-y: auto;
+    border: 1px solid rgba(0,229,255,0.3); border-radius: 10px; padding: 12px;
+    font-size: 15px; line-height: 1.5; white-space: pre-wrap;
+  }
+  #log .you { color: #9ff; margin-bottom: 8px; }
+  #log .jarvis { color: var(--cyan); margin-bottom: 8px; }
   #chatRow { display: flex; gap: 8px; width: min(640px, 95vw); margin-top: 12px; }
   #chatInput {
     flex: 1; background: transparent; color: var(--cyan);
@@ -65,9 +72,15 @@
 <div class="status" id="status">Choose how you want to talk to me.</div>
 
 <!-- Mode selection -->
-<div id="modes">
-  <button id="chatModeBtn">Chat (type)</button>
-  <button id="voiceModeBtn">Voice (speak)</button>
+<div id="setup">
+  <div id="modes">
+    <button id="chatModeBtn">Chat (type)</button>
+    <button id="voiceModeBtn">Voice (speak)</button>
+  </div>
+  <div id="keyBox">
+    <input id="keyInput" type="password" placeholder="Paste your Anthropic API key (sk-ant-...)" autocomplete="off">
+    <div id="keyNote">Your key is saved only in this browser. Usage is billed to your Anthropic account.</div>
+  </div>
 </div>
 
 <!-- Shown after choosing a mode -->
@@ -86,24 +99,38 @@
   <div id="log"></div>
 
   <div id="chatRow" class="hidden">
-    <input id="chatInput" type="text" placeholder="Type a command, e.g. what time is it" autocomplete="off">
+    <input id="chatInput" type="text" placeholder="Ask anything, or 'what do you see?'" autocomplete="off">
     <button id="sendBtn">Send</button>
   </div>
 </div>
 
+<canvas id="grab" class="hidden"></canvas>
+
 <script>
 const $ = id => document.getElementById(id);
 const video = $("cam"), statusEl = $("status"), logEl = $("log");
-const modesEl = $("modes"), sessionEl = $("session");
+const setupEl = $("setup"), sessionEl = $("session");
 const pulse = $("pulse"), muteBtn = $("muteBtn"), backBtn = $("backBtn");
 const chatRow = $("chatRow"), chatInput = $("chatInput"), sendBtn = $("sendBtn");
+const keyInput = $("keyInput"), grab = $("grab");
+
+const MODEL = "claude-haiku-5-5";
+const SYSTEM = `You are J.A.R.V.I.S., a calm, witty, highly capable AI assistant in the style of Iron Man's Jarvis. Address the user as "sir" occasionally, not in every line. Answer any question clearly and helpfully. When an image from the user's camera is attached, describe and analyze it as asked, and say so plainly if the image is unclear. Keep answers concise unless the user asks for detail. Do not use markdown formatting, bullet symbols, or emojis, because your replies may be read aloud.`;
 
 let stream = null;
-let mode = null;            // "chat" or "voice"
+let mode = null;              // "chat" or "voice"
 let recognition = null;
 let listening = false;
 let voiceMuted = false;
 let jarvisVoice = null;
+let busy = false;
+let history = [];             // text-only conversation memory, kept short
+let apiKey = localStorage.getItem("jarvisApiKey") || "";
+keyInput.value = apiKey;
+keyInput.addEventListener("change", () => {
+  apiKey = keyInput.value.trim();
+  localStorage.setItem("jarvisApiKey", apiKey);
+});
 
 // ---------- Voice output ----------
 function pickVoice() {
@@ -115,10 +142,10 @@ function pickVoice() {
 speechSynthesis.onvoiceschanged = pickVoice;
 
 function speak(text) {
-  addLog("jarvis", text);
-  if (voiceMuted || mode !== "voice") return;   // chat mode: text only
+  if (voiceMuted || mode !== "voice") return;
   speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
+  const clean = text.replace(/[*#`_>]/g, "");
+  const u = new SpeechSynthesisUtterance(clean);
   u.voice = jarvisVoice;
   u.rate = 1;
   u.pitch = 0.9;
@@ -133,51 +160,107 @@ function addLog(who, text) {
   logEl.scrollTop = logEl.scrollHeight;
 }
 
-// ---------- Commands (shared by chat and voice) ----------
-function handleCommand(cmd) {
-  const c = cmd.toLowerCase();
-
-  if (/\b(hello|hi|hey)\b/.test(c)) {
-    speak("Hello sir. At your service. How may I help you?");
-  } else if (/\btime\b/.test(c)) {
-    speak("The time is " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) + ".");
-  } else if (/\b(date|day|today)\b/.test(c)) {
-    speak("Today is " + new Date().toLocaleDateString(undefined, { weekday: "long", year: "numeric", month: "long", day: "numeric" }) + ".");
-  } else if (/\b(take a photo|take photo|capture|snapshot)\b/.test(c)) {
-    takeSnapshot();
-  } else if (/\bopen youtube\b/.test(c)) {
-    speak("Opening YouTube.");
-    window.open("https://www.youtube.com", "_blank");
-  } else if (/\bopen google\b/.test(c)) {
-    speak("Opening Google.");
-    window.open("https://www.google.com", "_blank");
-  } else if (/\bsearch\b/.test(c)) {
-    const q = c.replace(/.*search( for)?/, "").trim();
-    speak("Searching for " + q + ".");
-    window.open("https://www.google.com/search?q=" + encodeURIComponent(q), "_blank");
-  } else if (/\bunmute\b/.test(c)) {
-    voiceMuted = false; muteBtn.textContent = "Mute Voice";
-    speak("Voice restored.");
-  } else if (/\bmute\b/.test(c)) {
-    voiceMuted = true; muteBtn.textContent = "Unmute Voice";
-    addLog("jarvis", "Voice muted.");
-  } else if (/\b(thank you|thanks)\b/.test(c)) {
-    speak("You are welcome, sir.");
-  } else {
-    speak("I did not understand that command. Try asking the time, the date, or to take a photo.");
-  }
+function reply(text) {
+  addLog("jarvis", text);
+  speak(text);
 }
 
+// ---------- Camera snapshot as base64 JPEG ----------
+function captureFrame() {
+  if (!video.videoWidth) return null;
+  const maxW = 768;                              // smaller image = faster and cheaper
+  const scale = Math.min(1, maxW / video.videoWidth);
+  grab.width = Math.round(video.videoWidth * scale);
+  grab.height = Math.round(video.videoHeight * scale);
+  grab.getContext("2d").drawImage(video, 0, 0, grab.width, grab.height);
+  return grab.toDataURL("image/jpeg", 0.8).split(",")[1];
+}
+
+// ---------- Claude API ----------
+const VISION_WORDS = /\b(see|look|image|picture|photo|camera|this|that|these|those|here|front of me|in front|around|read|color|colour|object|currency|note|product|obstacle|what is it|what's this|what am i)\b/i;
+
+async function askClaude(text) {
+  if (!apiKey) throw new Error("Please paste your Anthropic API key on the start screen first.");
+
+  const wantsImage = VISION_WORDS.test(text) && stream && video.videoWidth;
+  const content = [];
+  if (wantsImage) {
+    content.push({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: captureFrame() } });
+  }
+  content.push({ type: "text", text });
+
+  // Previous turns as text, then the current message (with image if needed)
+  const messages = [...history.slice(-12), { role: "user", content }];
+  while (messages.length && messages[0].role !== "user") messages.shift();
+
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-api-key": apiKey,
+      "anthropic-version": "2023-06-01",
+      "anthropic-dangerous-direct-browser-access": "true"
+    },
+    body: JSON.stringify({ model: MODEL, max_tokens: 800, system: SYSTEM, messages })
+  });
+
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error("API error " + res.status + ": " + errText.slice(0, 200));
+  }
+  const data = await res.json();
+  const answer = data.content.filter(b => b.type === "text").map(b => b.text).join("\n").trim();
+
+  // Store text only, so memory stays light
+  history.push({ role: "user", content: wantsImage ? "[camera image] " + text : text });
+  history.push({ role: "assistant", content: answer });
+  return answer;
+}
+
+// ---------- Commands handled locally (no API needed) ----------
 function takeSnapshot() {
-  const canvas = document.createElement("canvas");
-  canvas.width = video.videoWidth;
-  canvas.height = video.videoHeight;
-  canvas.getContext("2d").drawImage(video, 0, 0);
+  const frame = captureFrame();
+  if (!frame) return reply("The camera is not ready yet, sir.");
   const a = document.createElement("a");
-  a.href = canvas.toDataURL("image/png");
-  a.download = "jarvis_snapshot_" + Date.now() + ".png";
+  a.href = "data:image/jpeg;base64," + frame;
+  a.download = "jarvis_snapshot_" + Date.now() + ".jpg";
   a.click();
-  speak("Snapshot captured.");
+  reply("Snapshot saved.");
+}
+
+function localCommand(c) {
+  if (/\btake (a )?(photo|picture|snapshot)\b|\bsnapshot\b/.test(c)) { takeSnapshot(); return true; }
+  if (/\bopen youtube\b/.test(c)) { reply("Opening YouTube."); window.open("https://www.youtube.com", "_blank"); return true; }
+  if (/\bopen google\b/.test(c)) { reply("Opening Google."); window.open("https://www.google.com", "_blank"); return true; }
+  if (/\bunmute\b/.test(c)) { voiceMuted = false; muteBtn.textContent = "Mute Voice"; reply("Voice restored."); return true; }
+  if (/\bmute\b/.test(c)) { voiceMuted = true; muteBtn.textContent = "Unmute Voice"; addLog("jarvis", "Voice muted."); return true; }
+  return false;
+}
+
+// ---------- Main handler ----------
+async function handleInput(raw) {
+  const text = raw.trim();
+  if (!text) return;
+  const lower = text.toLowerCase();
+
+  if (localCommand(lower)) return;
+  if (busy) { addLog("jarvis", "One moment, sir. I am still processing the last request."); return; }
+
+  busy = true;
+  pulse.classList.add("thinking");
+  statusEl.textContent = "Processing...";
+  try {
+    const answer = await askClaude(text);
+    reply(answer);
+  } catch (err) {
+    reply("I could not complete that. " + err.message);
+  } finally {
+    busy = false;
+    pulse.classList.remove("thinking");
+    statusEl.textContent = mode === "voice"
+      ? "Voice mode. Say \"Jarvis\" followed by your question."
+      : "Chat mode. Type your question below.";
+  }
 }
 
 // ---------- Chat mode ----------
@@ -186,9 +269,7 @@ function sendChat() {
   if (!text) return;
   chatInput.value = "";
   addLog("you", text);
-  // Accept an optional "jarvis" prefix, same as voice mode
-  const cmd = text.replace(/^jarvis[,.!?]?\s*/i, "");
-  handleCommand(cmd || "hello");
+  handleInput(text.replace(/^jarvis[,.!?]?\s*/i, ""));
 }
 
 // ---------- Voice mode (always listening) ----------
@@ -201,24 +282,20 @@ function startRecognition() {
   recognition = new SR();
   recognition.continuous = true;
   recognition.interimResults = false;
-  recognition.lang = "en-IN";   // change to "hi-IN" for Hindi
+  recognition.lang = "en-IN";
 
   recognition.onresult = (event) => {
     const result = event.results[event.results.length - 1];
     if (!result.isFinal) return;
     const said = result[0].transcript.trim();
+    const m = said.match(/jarvis[,.!?]?\s*(.*)/i);   // wake word required
+    if (!m) return;
     addLog("you", said);
-
-    // Require the wake word "Jarvis" before a command
-    const m = said.match(/jarvis[,.!?]?\s*(.*)/i);
-    if (m) {
-      const command = m[1].trim();
-      if (command) handleCommand(command);
-      else speak("Yes sir?");
-    }
+    const command = m[1].trim();
+    if (command) handleInput(command);
+    else reply("Yes, sir?");
   };
 
-  // Restart immediately when the browser stops listening
   recognition.onend = () => {
     if (listening) {
       try { recognition.start(); } catch (e) { setTimeout(() => listening && recognition.start(), 300); }
@@ -247,6 +324,11 @@ function stopAll() {
 
 // ---------- Choose mode ----------
 async function startMode(chosen) {
+  if (!apiKey) {
+    statusEl.textContent = "Paste your API key first, sir.";
+    keyInput.focus();
+    return;
+  }
   mode = chosen;
   const wantsVoice = chosen === "voice";
   try {
@@ -261,9 +343,10 @@ async function startMode(chosen) {
   }
 
   video.srcObject = stream;
-  modesEl.classList.add("hidden");
+  setupEl.classList.add("hidden");
   sessionEl.classList.remove("hidden");
   logEl.innerHTML = "";
+  history = [];
 
   pulse.classList.toggle("hidden", !wantsVoice);
   muteBtn.classList.toggle("hidden", !wantsVoice);
@@ -272,11 +355,11 @@ async function startMode(chosen) {
   pickVoice();
 
   if (wantsVoice) {
-    statusEl.textContent = "Voice mode. Say \"Jarvis\" followed by a command.";
-    if (startRecognition()) speak("Systems online. Good to see you, sir.");
+    statusEl.textContent = "Voice mode. Say \"Jarvis\" followed by your question.";
+    if (startRecognition()) reply("Systems online. Good to see you, sir.");
   } else {
-    statusEl.textContent = "Chat mode. Type a command below.";
-    addLog("jarvis", "Systems online. How may I help you, sir?");
+    statusEl.textContent = "Chat mode. Type your question below.";
+    reply("Systems online. How may I help you, sir?");
     chatInput.focus();
   }
 }
@@ -296,11 +379,10 @@ backBtn.addEventListener("click", () => {
   stopAll();
   mode = null;
   sessionEl.classList.add("hidden");
-  modesEl.classList.remove("hidden");
+  setupEl.classList.remove("hidden");
   statusEl.textContent = "Choose how you want to talk to me.";
 });
 
-// Keep the screen awake while in use
 if ("wakeLock" in navigator) {
   navigator.wakeLock.request("screen").catch(() => {});
 }
