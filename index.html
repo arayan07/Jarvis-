@@ -3,485 +3,494 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>J.A.R.V.I.S. (Offline Vision)</title>
+<title>J.A.R.V.I.S.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
-  :root { --cyan: #00e5ff; --dark: #03080d; }
+  :root {
+    --bg: #04090f;
+    --panel: rgba(8, 24, 36, 0.78);
+    --line: rgba(0, 229, 255, 0.22);
+    --cyan: #00e5ff;
+    --cyan-soft: #7df9ff;
+    --green: #00ff9c;
+    --red: #ff3b5c;
+    --amber: #ffb84d;
+    --text: #d8f6ff;
+    --muted: #7aa3b5;
+  }
   * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { min-height: 100%; }
   body {
-    background: radial-gradient(circle at center, #062a3a 0%, var(--dark) 70%);
-    color: var(--cyan); font-family: "Segoe UI", Roboto, sans-serif;
-    min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 20px;
+    background:
+      radial-gradient(1100px 500px at 50% -10%, #0b3a4f 0%, transparent 60%),
+      radial-gradient(700px 400px at 100% 100%, #072636 0%, transparent 60%),
+      var(--bg);
+    color: var(--text);
+    font-family: "Rajdhani", "Segoe UI", system-ui, sans-serif;
+    font-size: 17px;
   }
-  h1 { letter-spacing: 6px; font-weight: 300; margin-bottom: 6px; text-shadow: 0 0 12px var(--cyan); }
-  .status { font-size: 14px; opacity: 0.8; margin-bottom: 14px; text-align: center; min-height: 20px; }
-  .cam-wrap {
-    position: relative; width: min(560px, 95vw);
-    border: 2px solid var(--cyan); border-radius: 16px;
-    box-shadow: 0 0 25px rgba(0,229,255,0.4); overflow: hidden; background: #000;
-  }
-  #cam { display: block; width: 100%; height: auto; }
-  #overlay { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
-  .hud { position: absolute; inset: 0; pointer-events: none;
-    background: repeating-linear-gradient(0deg, rgba(0,229,255,0.04) 0 2px, transparent 2px 4px); }
-  button {
-    background: transparent; color: var(--cyan); border: 1px solid var(--cyan);
-    padding: 12px 24px; border-radius: 30px; font-size: 15px; cursor: pointer; margin: 6px;
-  }
-  button:hover { background: rgba(0,229,255,0.15); }
   .hidden { display: none !important; }
-  #modes { display: flex; gap: 16px; margin-top: 20px; flex-wrap: wrap; justify-content: center; }
-  #modes button { padding: 18px 40px; font-size: 18px; }
-  #tools { margin-top: 6px; text-align: center; }
+
+  /* ---------- Header ---------- */
+  .top {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 24px; border-bottom: 1px solid var(--line);
+    background: rgba(4, 12, 18, 0.6); backdrop-filter: blur(8px);
+    position: sticky; top: 0; z-index: 10;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 12px;
+    font-size: 20px; font-weight: 700; letter-spacing: 5px; color: var(--cyan-soft);
+    text-shadow: 0 0 14px rgba(0, 229, 255, 0.6);
+  }
+  .logo {
+    width: 28px; height: 28px; border-radius: 50%;
+    border: 2px solid var(--cyan);
+    box-shadow: 0 0 14px var(--cyan), inset 0 0 8px rgba(0, 229, 255, 0.5);
+    position: relative;
+    animation: spin 8s linear infinite;
+  }
+  .logo::after {
+    content: ""; position: absolute; inset: 6px; border-radius: 50%;
+    border-top: 2px solid var(--cyan-soft); border-bottom: 2px solid transparent;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .pill {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line);
+    font-size: 14px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted);
+  }
+  .pill.live { color: var(--green); border-color: rgba(0, 255, 156, 0.4); }
+  .pill.error { color: var(--red); border-color: rgba(255, 59, 92, 0.5); }
+
+  .dot {
+    width: 9px; height: 9px; border-radius: 50%; background: var(--muted);
+    flex-shrink: 0; display: inline-block;
+  }
+  .dot.ready, .pill.live .dot { background: var(--green); box-shadow: 0 0 10px var(--green); }
+  .dot.loading { background: var(--amber); box-shadow: 0 0 10px var(--amber); animation: blink 1s infinite; }
+  .dot.error, .pill.error .dot { background: var(--red); box-shadow: 0 0 10px var(--red); }
+  @keyframes blink { 50% { opacity: 0.3; } }
+
+  /* ---------- Layout ---------- */
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 24px; }
+
+  /* ---------- Start screen ---------- */
+  .start { text-align: center; padding: 40px 0 20px; }
+  .hero {
+    font-size: 40px; font-weight: 600; letter-spacing: 1px;
+    background: linear-gradient(90deg, #ffffff, var(--cyan));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .sub { color: var(--muted); margin: 10px auto 34px; max-width: 560px; font-size: 18px; }
+  .modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; max-width: 720px; margin: 0 auto; }
+  .mode-card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 18px;
+    padding: 30px 24px; color: var(--text); cursor: pointer; text-align: left;
+    display: flex; flex-direction: column; gap: 8px; font-family: inherit;
+    transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+  }
+  .mode-card:hover { transform: translateY(-3px); border-color: var(--cyan); box-shadow: 0 10px 30px rgba(0, 229, 255, 0.15); }
+  .mode-ico {
+    width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center;
+    background: rgba(0, 229, 255, 0.1); color: var(--cyan); font-size: 22px; margin-bottom: 6px;
+  }
+  .mode-card strong { font-size: 22px; font-weight: 700; letter-spacing: 1px; }
+  .mode-card span.desc { color: var(--muted); font-size: 16px; }
+  .fine { color: var(--muted); font-size: 14px; margin-top: 26px; }
+
+  /* ---------- Session ---------- */
+  .grid {
+    display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(260px, 1fr);
+    gap: 18px; align-items: start;
+  }
+  .stage-card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 10px;
+    box-shadow: 0 0 30px rgba(0, 229, 255, 0.08);
+  }
+  .stage {
+    position: relative; width: 100%; aspect-ratio: 4 / 3;
+    background: #000; border-radius: 14px; overflow: hidden;
+  }
+  #cam, #overlay {
+    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain;
+  }
+  #overlay { pointer-events: none; }
+  .scanline {
+    position: absolute; left: 0; right: 0; height: 2px; top: 0;
+    background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+    box-shadow: 0 0 12px var(--cyan); opacity: 0.6;
+    animation: sweep 4s linear infinite; pointer-events: none;
+  }
+  @keyframes sweep { 0% { top: 0; } 100% { top: 100%; } }
+  .corner { position: absolute; width: 26px; height: 26px; border: 2px solid var(--cyan); pointer-events: none; }
+  .tl { top: 10px; left: 10px; border-right: none; border-bottom: none; }
+  .tr { top: 10px; right: 10px; border-left: none; border-bottom: none; }
+  .bl { bottom: 10px; left: 10px; border-right: none; border-top: none; }
+  .br { bottom: 10px; right: 10px; border-left: none; border-top: none; }
+  .hud-top {
+    position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 14px; font-size: 14px; letter-spacing: 1px; text-transform: uppercase;
+    background: rgba(0, 0, 0, 0.45); padding: 4px 14px; border-radius: 999px; color: var(--cyan-soft);
+    white-space: nowrap; pointer-events: none;
+  }
+
+  .side { display: flex; flex-direction: column; gap: 14px; }
+  .panel {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 18px;
+  }
+  .panel h3 {
+    font-size: 13px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 12px;
+  }
+  .vision-row { display: flex; align-items: center; gap: 10px; font-size: 16px; }
+
+  .toggles { display: flex; flex-direction: column; gap: 12px; margin-top: 14px; }
+  .tog { display: flex; align-items: center; justify-content: space-between; cursor: pointer; font-size: 16px; }
+  .tog input { display: none; }
+  .tog .switch {
+    width: 44px; height: 24px; border-radius: 999px; background: #0c2330;
+    border: 1px solid var(--line); position: relative; transition: background 0.2s;
+  }
+  .tog .switch::after {
+    content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px;
+    border-radius: 50%; background: var(--muted); transition: transform 0.2s, background 0.2s;
+  }
+  .tog input:checked + .switch { background: rgba(0, 229, 255, 0.25); border-color: var(--cyan); }
+  .tog input:checked + .switch::after { transform: translateX(20px); background: var(--cyan); box-shadow: 0 0 8px var(--cyan); }
+
+  .quick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .btn {
+    background: rgba(0, 229, 255, 0.06); color: var(--text); border: 1px solid var(--line);
+    padding: 11px 12px; border-radius: 12px; font: inherit; font-size: 16px; cursor: pointer;
+    transition: all 0.15s; text-align: center;
+  }
+  .btn:hover { border-color: var(--cyan); background: rgba(0, 229, 255, 0.14); color: #fff; }
+  .btn.primary { background: var(--cyan); color: #03121a; border-color: var(--cyan); font-weight: 700; }
+  .btn.primary:hover { background: var(--cyan-soft); }
+  .btn.ghost { background: transparent; }
+  .btn.full { grid-column: 1 / -1; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; min-height: 30px; }
+  .chip {
+    padding: 5px 12px; border-radius: 999px; font-size: 14px; letter-spacing: 0.5px;
+    background: rgba(0, 255, 156, 0.12); border: 1px solid rgba(0, 255, 156, 0.4); color: var(--green);
+  }
+  .chip.near { background: rgba(255, 59, 92, 0.14); border-color: rgba(255, 59, 92, 0.55); color: #ff8aa0; }
+  .empty { color: var(--muted); font-size: 15px; }
+
+  /* ---------- Chat ---------- */
+  .chat-card {
+    margin-top: 18px; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 12px;
+  }
   #log {
-    margin-top: 14px; width: min(560px, 95vw); height: 240px; overflow-y: auto;
-    border: 1px solid rgba(0,229,255,0.3); border-radius: 10px; padding: 12px;
-    font-size: 15px; line-height: 1.5; white-space: pre-wrap;
+    height: 260px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 6px;
   }
-  #log .you { color: #9ff; margin-bottom: 8px; }
-  #log .jarvis { color: var(--cyan); margin-bottom: 8px; }
-  #chatRow { display: flex; gap: 8px; width: min(560px, 95vw); margin-top: 10px; }
+  .msg {
+    max-width: 78%; padding: 10px 14px; border-radius: 16px; font-size: 16px; line-height: 1.45;
+    white-space: pre-wrap; word-wrap: break-word;
+  }
+  .msg.you { align-self: flex-end; background: rgba(0, 229, 255, 0.16); border: 1px solid rgba(0, 229, 255, 0.35); border-bottom-right-radius: 4px; }
+  .msg.jarvis { align-self: flex-start; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+  .msg .who { display: block; font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); margin-bottom: 3px; }
+
+  .input-row { display: flex; gap: 10px; }
   #chatInput {
-    flex: 1; background: transparent; color: var(--cyan);
-    border: 1px solid var(--cyan); border-radius: 30px; padding: 12px 18px; font-size: 16px; outline: none;
+    flex: 1; background: rgba(0, 0, 0, 0.3); color: var(--text);
+    border: 1px solid var(--line); border-radius: 999px; padding: 12px 20px;
+    font: inherit; font-size: 17px; outline: none;
   }
-  #chatInput::placeholder { color: rgba(0,229,255,0.5); }
-  #chatRow button { margin: 0; }
+  #chatInput:focus { border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.12); }
+  #chatInput::placeholder { color: rgba(122, 163, 181, 0.8); }
+  .input-row .btn { border-radius: 999px; padding: 12px 26px; }
+
+  @media (max-width: 860px) {
+    .grid { grid-template-columns: 1fr; }
+    .modes { grid-template-columns: 1fr; }
+    .hero { font-size: 30px; }
+    .msg { max-width: 92%; }
+  }
 </style>
 </head>
 <body>
 
-<h1>J.A.R.V.I.S.</h1>
-<div class="status" id="status">Choose how you want to talk to me.</div>
+<header class="top">
+  <div class="brand"><span class="logo"></span>J.A.R.V.I.S.</div>
+  <div class="pill" id="pill"><span class="dot"></span><span id="pillText">Standby</span></div>
+</header>
 
-<div id="setup">
-  <div id="modes">
-    <button id="chatModeBtn">Chat (type)</button>
-    <button id="voiceModeBtn">Voice (speak)</button>
-  </div>
-</div>
+<main class="wrap">
 
-<div id="session" class="hidden">
-  <div class="cam-wrap">
-    <video id="cam" autoplay playsinline muted></video>
-    <canvas id="overlay"></canvas>
-    <div class="hud"></div>
-  </div>
-  <div id="tools">
-    <button id="scanBtn">Obstacle Scan: On</button>
-    <button id="muteBtn">Mute Voice</button>
-    <button id="backBtn">Back</button>
-  </div>
-  <div id="log"></div>
-  <div id="chatRow">
-    <input id="chatInput" type="text" placeholder="Type here, e.g. what do you see, what time is it, 12*7" autocomplete="off">
-    <button id="sendBtn">Send</button>
-  </div>
-</div>
+  <!-- Start screen -->
+  <section id="start" class="start">
+    <h1 class="hero">Good to see you, sir.</h1>
+    <p class="sub">Choose how you want to talk. Your camera can spot objects and box them in view.</p>
+    <div class="modes">
+      <button class="mode-card" id="chatModeBtn">
+        <span class="mode-ico">&#x2328;</span>
+        <strong>Chat</strong>
+        <span class="desc">Type your questions and commands.</span>
+      </button>
+      <button class="mode-card" id="voiceModeBtn">
+        <span class="mode-ico">&#x25CF;</span>
+        <strong>Voice</strong>
+        <span class="desc">Say "Jarvis" followed by your command. Jarvis answers out loud.</span>
+      </button>
+    </div>
+    <p class="fine" id="startNote">Best in Chrome or Edge. Allow camera access when asked.</p>
+  </section>
+
+  <!-- Session -->
+  <section id="session" class="hidden">
+    <div class="grid">
+
+      <div class="stage-card">
+        <div class="stage" id="stage">
+          <video id="cam" autoplay playsinline muted></video>
+          <canvas id="overlay"></canvas>
+          <div class="scanline"></div>
+          <span class="corner tl"></span><span class="corner tr"></span>
+          <span class="corner bl"></span><span class="corner br"></span>
+          <div class="hud-top">
+            <span id="hudObjects">0 objects</span>
+            <span id="hudFps">-- fps</span>
+          </div>
+        </div>
+      </div>
+
+      <aside class="side">
+        <div class="panel">
+          <h3>Vision</h3>
+          <div class="vision-row"><span class="dot" id="visionDot"></span><span id="visionText">Starting...</span></div>
+          <div class="toggles">
+            <label class="tog">Scan objects <input type="checkbox" id="optScan" checked><span class="switch"></span></label>
+            <label class="tog">Draw boxes <input type="checkbox" id="optBoxes" checked><span class="switch"></span></label>
+            <label class="tog">Show labels <input type="checkbox" id="optLabels" checked><span class="switch"></span></label>
+            <label class="tog">Near warnings <input type="checkbox" id="optWarn" checked><span class="switch"></span></label>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>Quick actions</h3>
+          <div class="quick">
+            <button class="btn" data-cmd="what do you see">What do you see</button>
+            <button class="btn" data-cmd="take a snapshot">Snapshot</button>
+            <button class="btn" data-cmd="what time is it">Time</button>
+            <button class="btn" data-cmd="what is the date today">Date</button>
+            <button class="btn" data-cmd="what colour is this">Colour</button>
+            <button class="btn" data-cmd="is anyone there">Motion</button>
+            <button class="btn" data-cmd="help">Help</button>
+            <button class="btn" data-cmd="open google">Google</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>Detected now</h3>
+          <div id="chips" class="chips"><span class="empty">Nothing in view yet.</span></div>
+        </div>
+
+        <div class="panel">
+          <div class="quick">
+            <button class="btn" id="muteBtn">Mute voice</button>
+            <button class="btn" id="backBtn">End session</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <div class="chat-card">
+      <div id="log"></div>
+      <form id="chatRow" class="input-row">
+        <input id="chatInput" type="text" placeholder="Ask anything, or try: what do you see, what time is it, 12*7" autocomplete="off">
+        <button id="sendBtn" class="btn primary" type="submit">Send</button>
+      </form>
+    </div>
+  </section>
+
+</main>
 
 <canvas id="grab" class="hidden"></canvas>
 
-<!-- Object detection model (runs in the browser, no API key) -->
+<!-- Object detection (runs in the browser, no API key) -->
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
 
 <script>
 const $ = id => document.getElementById(id);
-const video = $("cam"), overlay = $("overlay"), statusEl = $("status"), logEl = $("log");
-const setupEl = $("setup"), sessionEl = $("session");
-const muteBtn = $("muteBtn"), backBtn = $("backBtn"), scanBtn = $("scanBtn");
-const chatInput = $("chatInput"), sendBtn = $("sendBtn"), grab = $("grab");
-const chatRow = $("chatRow");
+const video = $("cam"), overlay = $("overlay"), octx = overlay.getContext("2d"), grab = $("grab");
+const log = $("log"), chatInput = $("chatInput"), muteBtn = $("muteBtn");
 
 let stream = null, mode = null, recognition = null, listening = false;
-let voiceMuted = false, jarvisVoice = null;
-let prevFrame = null, teaching = null;
+let voiceMuted = false, jarvisVoice = null, teaching = null, prevFrame = null;
+let model = null, detections = [], detectTimer = null, busyDetect = false;
+let lastWarn = 0, frameCount = 0, fpsStart = Date.now(), lastChipKey = "";
 const LEARN_KEY = "jarvisLearned";
 let learned = JSON.parse(localStorage.getItem(LEARN_KEY) || "[]");
 
-// ---------- Obstacle detection ----------
-let vision = null;            // loaded COCO-SSD model
-let scanOn = true;
-let scanTimer = null, scanBusy = false;
-let detections = [];          // latest detections, used for boxes and answers
-let lastSpoken = 0;
-const NEAR_RATIO = 0.15;      // box covering more than 15% of the frame counts as "near"
+// ---------- Status ----------
+function setPill(text, cls) {
+  $("pillText").textContent = text;
+  $("pill").className = "pill " + (cls || "");
+}
+function setVision(state, text) {
+  $("visionDot").className = "dot " + state;
+  $("visionText").textContent = text;
+}
+
+// ---------- Object model ----------
+async function loadModel() {
+  if (model) return;
+  setVision("loading", "Loading object model (first time needs internet)...");
+  try {
+    if (!window.tf || !window.cocoSsd) {
+      throw new Error("detection library did not load. Check your internet and reload.");
+    }
+    await tf.ready();
+    model = await cocoSsd.load();
+    setVision("ready", "Vision online. Boxing objects in view.");
+  } catch (e) {
+    setVision("error", "Vision offline: " + e.message);
+  }
+}
 
 function isNear(d) {
-  const vw = video.videoWidth || 1, vh = video.videoHeight || 1;
-  return (d.bbox[2] * d.bbox[3]) / (vw * vh) > NEAR_RATIO;
+  const area = (d.bbox[2] * d.bbox[3]) / ((video.videoWidth || 1) * (video.videoHeight || 1));
+  return area > 0.12;   // object fills more than 12% of the frame
 }
 
-async function loadVision() {
-  if (vision) return true;
-  statusEl.textContent = "Loading vision model (first time only, needs internet)...";
-  try {
-    if (typeof cocoSsd === "undefined") throw new Error("library not loaded");
-    vision = await cocoSsd.load();
-    statusEl.textContent = "Vision ready. Obstacles will be boxed.";
-    return true;
-  } catch (e) {
-    statusEl.textContent = "Obstacle detection unavailable (" + e.message + "). Chat and other tools still work.";
-    return false;
+function clearOverlay() {
+  octx.clearRect(0, 0, overlay.width, overlay.height);
+}
+
+function drawOverlay() {
+  if (overlay.width !== video.videoWidth || overlay.height !== video.videoHeight) {
+    overlay.width = video.videoWidth;
+    overlay.height = video.videoHeight;
   }
-}
-
-function drawBoxes() {
-  const w = video.clientWidth, h = video.clientHeight;
-  overlay.width = w; overlay.height = h;
-  const ctx = overlay.getContext("2d");
-  ctx.clearRect(0, 0, w, h);
-  if (!scanOn) return;
-  const sx = w / (video.videoWidth || 1), sy = h / (video.videoHeight || 1);
+  clearOverlay();
+  const showBoxes = $("optBoxes").checked, showLabels = $("optLabels").checked;
+  const fs = Math.max(14, video.videoWidth / 45);
+  octx.font = "600 " + fs + "px Rajdhani, sans-serif";
+  octx.lineWidth = Math.max(2, video.videoWidth / 220);
 
   for (const d of detections) {
-    const [x, y, bw, bh] = d.bbox;
+    const [x, y, w, h] = d.bbox;
     const near = isNear(d);
-    const color = near ? "#ff3b3b" : "#00ff9c";
-    const label = d.class + " " + Math.round(d.score * 100) + "%" + (near ? " NEAR" : "");
-    const bx = x * sx, by = y * sy, bwd = bw * sx, bhd = bh * sy;
+    const color = near ? "#ff3b5c" : "#00ff9c";
 
-    ctx.strokeStyle = color; ctx.lineWidth = 3;
-    ctx.strokeRect(bx, by, bwd, bhd);
-
-    ctx.font = "bold 14px sans-serif";
-    const tw = ctx.measureText(label).width + 10;
-    const ty = by > 22 ? by - 22 : by;
-    ctx.fillStyle = color;
-    ctx.fillRect(bx, ty, tw, 22);
-    ctx.fillStyle = "#000";
-    ctx.fillText(label, bx + 5, ty + 16);
+    if (showBoxes) {
+      octx.strokeStyle = color;
+      octx.strokeRect(x, y, w, h);
+    }
+    if (showLabels) {
+      const label = d.class + " " + Math.round(d.score * 100) + "%" + (near ? "  NEAR" : "");
+      const tw = octx.measureText(label).width + 12;
+      const th = fs + 8;
+      const ty = y > th ? y - th : y;
+      octx.fillStyle = color;
+      octx.fillRect(x, ty, tw, th);
+      octx.fillStyle = "#03121a";
+      octx.fillText(label, x + 6, ty + fs);
+    }
   }
 }
 
-async function scanOnce() {
-  if (!scanOn || !vision || !video.videoWidth || scanBusy) return;
-  scanBusy = true;
-  try {
-    const preds = await vision.detect(video, 8);
-    detections = preds.filter(p => p.score >= 0.5);
-    drawBoxes();
-    announceNear();
-  } catch (e) { /* skip this frame */ }
-  scanBusy = false;
+function renderChips() {
+  const counts = {};
+  const nearSet = new Set();
+  for (const d of detections) {
+    counts[d.class] = (counts[d.class] || 0) + 1;
+    if (isNear(d)) nearSet.add(d.class);
+  }
+  const key = JSON.stringify([counts, [...nearSet]]);
+  if (key === lastChipKey) return;
+  lastChipKey = key;
+
+  const box = $("chips");
+  box.innerHTML = "";
+  const entries = Object.entries(counts);
+  if (!entries.length) { box.innerHTML = '<span class="empty">Nothing in view yet.</span>'; }
+  for (const [cls, n] of entries) {
+    const span = document.createElement("span");
+    span.className = "chip" + (nearSet.has(cls) ? " near" : "");
+    span.textContent = cls + (n > 1 ? " x" + n : "");
+    box.appendChild(span);
+  }
+  $("hudObjects").textContent = detections.length + (detections.length === 1 ? " object" : " objects");
 }
 
-function announceNear() {
+async function detectFrame() {
+  if (!model || !stream || !video.videoWidth || busyDetect) return;
+  if (!$("optScan").checked) {
+    detections = [];
+    clearOverlay();
+    renderChips();
+    return;
+  }
+  busyDetect = true;
+  try {
+    const preds = await model.detect(video, 20);
+    detections = preds.filter(p => p.score >= 0.3);
+    drawOverlay();
+    renderChips();
+    warnNear();
+    countFps();
+  } catch (e) {
+    console.warn("Detection frame skipped:", e);
+  }
+  busyDetect = false;
+}
+
+function countFps() {
+  frameCount++;
+  const now = Date.now();
+  if (now - fpsStart >= 1000) {
+    $("hudFps").textContent = frameCount + " fps";
+    frameCount = 0;
+    fpsStart = now;
+  }
+}
+
+function startLoop() {
+  if (!detectTimer) detectTimer = setInterval(detectFrame, 150);
+}
+function stopLoop() {
+  if (detectTimer) clearInterval(detectTimer);
+  detectTimer = null;
+  detections = [];
+  clearOverlay();
+  renderChips();
+}
+
+function warnNear() {
+  if (!$("optWarn").checked) return;
   const near = detections.filter(isNear);
   if (!near.length) return;
-  const now = Date.now();
-  if (now - lastSpoken < 4000) return;          // avoid repeating the warning every frame
-  lastSpoken = now;
+  if (Date.now() - lastWarn < 5000) return;
+  lastWarn = Date.now();
   const names = [...new Set(near.map(d => d.class))].join(" and ");
-  reply("Obstacle close ahead: " + names + ", sir.");
+  reply("Caution, sir. " + names + " close ahead.");
 }
 
 function describeScene() {
-  if (!scanOn) return "Obstacle scan is off, sir. Turn it on to scan the room.";
-  if (!vision) return "The vision model is not loaded, sir. Check your internet connection and try again.";
-  if (!detections.length) return "I see no obstacles in view, sir.";
-  const parts = detections.map(d => d.class + (isNear(d) ? " (close)" : ""));
-  return "I can see: " + parts.join(", ") + ", sir.";
+  if (!stream) return "The camera is off, sir.";
+  if (!model) return "The object model is not ready yet, sir. Check the Vision panel for its status.";
+  if (!$("optScan").checked) return "Object scanning is switched off, sir.";
+  if (!detections.length) return "I see no objects in view, sir.";
+  const counts = {};
+  for (const d of detections) counts[d.class] = (counts[d.class] || 0) + 1;
+  const parts = Object.entries(counts).map(([c, n]) => n + " " + c + (n > 1 ? "s" : ""));
+  const nearList = [...new Set(detections.filter(isNear).map(d => d.class))];
+  let out = "I can see " + parts.join(", ") + ", sir.";
+  if (nearList.length) out += " Close to you: " + nearList.join(", ") + ".";
+  return out;
 }
 
-function startScanLoop() {
-  stopScanLoop();
-  scanTimer = setInterval(scanOnce, 250);
-}
-function stopScanLoop() {
-  if (scanTimer) clearInterval(scanTimer);
-  scanTimer = null;
-  detections = [];
-  const ctx = overlay.getContext("2d");
-  ctx.clearRect(0, 0, overlay.width, overlay.height);
-}
-
-// ---------- Built-in knowledge (keyword matching) ----------
-const KNOWLEDGE = [
-  { keys: ["hello", "hi", "hey", "greetings"],
-    answers: ["Hello sir. At your service.", "Good to see you, sir. How may I help?"] },
-  { keys: ["how are you", "how do you feel", "how's it going"],
-    answers: ["All systems are operating within normal parameters, sir."] },
-  { keys: ["your name", "who are you", "what are you"],
-    answers: ["I am J.A.R.V.I.S., a personal assistant that runs entirely inside this page, sir."] },
-  { keys: ["who made you", "who created you", "creator"],
-    answers: ["I was built as a browser project. I have no connection to any outside AI, sir."] },
-  { keys: ["thank", "thanks", "thank you"],
-    answers: ["You are welcome, sir.", "Always a pleasure."] },
-  { keys: ["bye", "goodbye", "good night"],
-    answers: ["Goodbye, sir. I will be here when you need me."] },
-  { keys: ["joke", "funny", "make me laugh"],
-    answers: ["Why do programmers prefer dark mode? Because light attracts bugs, sir."] },
-  { keys: ["help", "what can you do", "commands"],
-    answers: ["I can tell the time and date, do arithmetic like 45*3, take a snapshot, spot obstacles and box them in the view, describe the colour in front of the camera, detect movement, open YouTube or Google, search the web, and learn new answers. Say teach to add one."] }
-];
-
-function normalize(s) { return s.toLowerCase().replace(/[^a-z0-9*+\-/().\s']/g, " ").replace(/\s+/g, " ").trim(); }
-
-function scoreMatch(input, keys) {
-  let score = 0;
-  for (const k of keys) {
-    if (new RegExp("\\b" + k.replace(/\s+/g, "\\s+") + "\\b").test(input)) score += k.split(" ").length;
-  }
-  return score;
-}
-
-function pickAnswer(list) { return list[Math.floor(Math.random() * list.length)]; }
-
-// ---------- Local tools ----------
-function safeMath(expr) {
-  if (!/^[\d\s+\-*/().]+$/.test(expr) || !/\d/.test(expr)) return null;
-  try {
-    const v = Function('"use strict"; return (' + expr + ')')();
-    return Number.isFinite(v) ? v : null;
-  } catch (e) { return null; }
-}
-
-function colorName(r, g, b) {
-  const max = Math.max(r, g, b), min = Math.min(r, g, b);
-  if (max < 50) return "black";
-  if (min > 200) return "white";
-  if (max - min < 25) return max > 150 ? "light grey" : "grey";
-  if (r >= g && r >= b) return g > b + 40 ? "orange or yellow" : (b > g + 30 ? "magenta or pink" : "red");
-  if (g >= r && g >= b) return b > r + 30 ? "cyan or teal" : "green";
-  return r > g + 30 ? "purple" : "blue";
-}
-
+// ---------- Camera tools ----------
 function frameFromCamera() {
   if (!video.videoWidth) return null;
-  grab.width = 160; grab.height = Math.round(160 * video.videoHeight / video.videoWidth);
-  const ctx = grab.getContext("2d", { willReadFrequently: true });
-  ctx.drawImage(video, 0, 0, grab.width, grab.height);
-  return ctx.getImageData(0, 0, grab.width, grab.height);
-}
-
-function describeColour() {
-  const img = frameFromCamera();
-  if (!img) return "The camera is not ready yet, sir.";
-  const cx = img.width / 2, cy = img.height / 2, span = 12;
-  let r = 0, g = 0, b = 0, n = 0;
-  for (let y = cy - span; y < cy + span; y++) for (let x = cx - span; x < cx + span; x++) {
-    const i = (y * img.width + x) * 4;
-    r += img.data[i]; g += img.data[i + 1]; b += img.data[i + 2]; n++;
-  }
-  return "The centre of the frame looks " + colorName(r / n, g / n, b / n) + ", sir. This is a rough estimate from pixel colour.";
-}
-
-function checkMotion() {
-  const img = frameFromCamera();
-  if (!img) return "The camera is not ready yet, sir.";
-  if (!prevFrame) { prevFrame = img; return "Motion sensor calibrating. Ask again in a moment, sir."; }
-  let diff = 0;
-  for (let i = 0; i < img.data.length; i += 4) {
-    diff += Math.abs(img.data[i] - prevFrame.data[i]) + Math.abs(img.data[i + 1] - prevFrame.data[i + 1]);
-  }
-  prevFrame = img;
-  const level = diff / (img.width * img.height);
-  return level > 25 ? "Movement detected in the room, sir." : "The room is still, sir.";
-}
-
-function takeSnapshot() {
-  if (!video.videoWidth) return "The camera is not ready yet, sir.";
-  const c = document.createElement("canvas");
-  c.width = video.videoWidth; c.height = video.videoHeight;
-  c.getContext("2d").drawImage(video, 0, 0);
-  const a = document.createElement("a");
-  a.href = c.toDataURL("image/jpeg", 0.9);
-  a.download = "jarvis_snapshot_" + Date.now() + ".jpg";
-  a.click();
-  return "Snapshot saved, sir.";
-}
-
-// ---------- Brain: decide what to say ----------
-function think(raw) {
-  const input = normalize(raw.replace(/^jarvis[,.!?]?\s*/i, ""));
-
-  if (teaching) {
-    learned.push({ keys: [teaching], answers: [raw.trim()] });
-    localStorage.setItem(LEARN_KEY, JSON.stringify(learned));
-    const phrase = teaching;
-    teaching = null;
-    return "Learned. When you say \"" + phrase + "\", I will answer with what you just told me, sir.";
-  }
-
-  if (/^teach( me)?\b/.test(input)) {
-    const phrase = input.replace(/^teach( me)?\s*/, "").replace(/^(that|when i say)\s*/, "").trim();
-    if (!phrase) return "What should I learn to recognise, sir?";
-    teaching = phrase;
-    return "Understood. What should I say when you ask \"" + phrase + "\"?";
-  }
-
-  if (/\b(what do you see|what's in front|whats in front|obstacles?|objects?|anything ahead|what is ahead)\b/.test(input)) return describeScene();
-  if (/\b(time)\b/.test(input)) return "The time is " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) + ", sir.";
-  if (/\b(date|today|day is it)\b/.test(input)) return "Today is " + new Date().toLocaleDateString(undefined, { weekday: "long", year: "numeric", month: "long", day: "numeric" }) + ".";
-  if (/\b(snapshot|take a photo|take photo|take a picture)\b/.test(input)) return takeSnapshot();
-  if (/\b(colou?r)\b/.test(input)) return describeColour();
-  if (/\b(motion|movement|moving|anyone there)\b/.test(input)) return checkMotion();
-  if (/\bopen youtube\b/.test(input)) { window.open("https://www.youtube.com", "_blank"); return "Opening YouTube, sir."; }
-  if (/\bopen google\b/.test(input)) { window.open("https://www.google.com", "_blank"); return "Opening Google, sir."; }
-  if (/\b(search|look up|google)\b/.test(input)) {
-    const q = input.replace(/.*(search for|search|look up|google)\s*/, "").trim();
-    window.open("https://www.google.com/search?q=" + encodeURIComponent(q), "_blank");
-    return "Searching for " + q + ", sir.";
-  }
-
-  const mathPart = input.replace(/^(what is|what's|calculate|compute|how much is)\s*/, "");
-  const result = safeMath(mathPart);
-  if (result !== null) return mathPart + " equals " + result + ", sir.";
-
-  for (const item of learned) {
-    if (input.includes(item.keys[0])) return item.answers[0];
-  }
-
-  let best = null, bestScore = 0;
-  for (const item of [...KNOWLEDGE]) {
-    const s = scoreMatch(input, item.keys);
-    if (s > bestScore) { best = item; bestScore = s; }
-  }
-  if (best) return pickAnswer(best.answers);
-
-  return "I do not know how to answer that yet, sir. Say teach followed by the phrase, and I will learn it. Ask for help to see what I can do.";
-}
-
-// ---------- Output ----------
-function pickVoice() {
-  const voices = speechSynthesis.getVoices();
-  jarvisVoice = voices.find(v => /en-IN/i.test(v.lang)) ||
-                voices.find(v => /en-GB/i.test(v.lang) && /male/i.test(v.name)) ||
-                voices.find(v => /^en/i.test(v.lang)) || null;
-}
-speechSynthesis.onvoiceschanged = pickVoice;
-
-function speak(text) {
-  if (voiceMuted || mode !== "voice") return;
-  speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.voice = jarvisVoice; u.rate = 1; u.pitch = 0.9;
-  speechSynthesis.speak(u);
-}
-
-function addLog(who, text) {
-  const div = document.createElement("div");
-  div.className = who;
-  div.textContent = (who === "jarvis" ? "JARVIS: " : "YOU: ") + text;
-  logEl.appendChild(div);
-  logEl.scrollTop = logEl.scrollHeight;
-}
-
-function reply(text) { addLog("jarvis", text); speak(text); }
-
-function handleInput(raw) {
-  const text = raw.trim();
-  if (!text) return;
-  addLog("you", text);
-  const lower = text.toLowerCase();
-  if (/\bunmute\b/.test(lower)) { voiceMuted = false; muteBtn.textContent = "Mute Voice"; return reply("Voice restored."); }
-  if (/\bmute\b/.test(lower)) { voiceMuted = true; muteBtn.textContent = "Unmute Voice"; return addLog("jarvis", "Voice muted."); }
-  reply(think(text));
-}
-
-// ---------- Chat mode ----------
-function sendChat() {
-  const text = chatInput.value.trim();
-  if (!text) return;
-  chatInput.value = "";
-  handleInput(text);
-}
-
-// ---------- Voice mode ----------
-function startRecognition() {
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) { statusEl.textContent = "Voice needs Chrome or Edge. Use Chat instead."; return false; }
-  recognition = new SR();
-  recognition.continuous = true;
-  recognition.interimResults = false;
-  recognition.lang = "en-IN";
-  recognition.onresult = (event) => {
-    const result = event.results[event.results.length - 1];
-    if (!result.isFinal) return;
-    const said = result[0].transcript.trim();
-    const m = said.match(/jarvis[,.!?]?\s*(.*)/i);   // wake word required
-    if (!m) return;
-    const cmd = m[1].trim();
-    if (!cmd) return reply("Yes, sir?");
-    handleInput(cmd);
-  };
-  recognition.onend = () => {
-    if (listening) { try { recognition.start(); } catch (e) { setTimeout(() => listening && recognition.start(), 300); } }
-  };
-  recognition.onerror = (e) => {
-    if (e.error === "not-allowed") { statusEl.textContent = "Microphone permission denied."; listening = false; }
-  };
-  listening = true;
-  recognition.start();
-  return true;
-}
-
-function stopAll() {
-  listening = false;
-  if (recognition) { try { recognition.stop(); } catch (e) {} recognition = null; }
-  speechSynthesis.cancel();
-  stopScanLoop();
-  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
-  video.srcObject = null;
-}
-
-// ---------- Start ----------
-async function startMode(chosen) {
-  mode = chosen;
-  const wantsVoice = chosen === "voice";
-  try {
-    stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: "environment" },   // rear camera on phones, webcam on laptops
-      audio: wantsVoice ? { echoCancellation: true, noiseSuppression: true } : false
-    }).catch(() => navigator.mediaDevices.getUserMedia({
-      video: true,
-      audio: wantsVoice ? { echoCancellation: true, noiseSuppression: true } : false
-    }));
-  } catch (err) {
-    statusEl.textContent = "Could not access " + (wantsVoice ? "camera or microphone" : "camera") + ": " + err.message;
-    mode = null; return;
-  }
-  video.srcObject = stream;
-  await video.play().catch(() => {});
-  setupEl.classList.add("hidden");
-  sessionEl.classList.remove("hidden");
-  logEl.innerHTML = "";
-  pickVoice();
-  muteBtn.classList.toggle("hidden", !wantsVoice);
-  chatRow.classList.toggle("hidden", wantsVoice);
-
-  if (vision === null) await loadVision();
-  if (scanOn && vision) startScanLoop();
-
-  if (wantsVoice) {
-    statusEl.textContent = "Voice mode. Say \"Jarvis\" followed by your command.";
-    if (startRecognition()) reply("Systems online. Good to see you, sir.");
-  } else {
-    statusEl.textContent = "Chat mode. Type below.";
-    reply("Systems online. How may I help you, sir?");
-    chatInput.focus();
-  }
-}
-
-$("chatModeBtn").addEventListener("click", () => startMode("chat"));
-$("voiceModeBtn").addEventListener("click", () => startMode("voice"));
-sendBtn.addEventListener("click", sendChat);
-chatInput.addEventListener("keydown", e => { if (e.key === "Enter") sendChat(); });
-muteBtn.addEventListener("click", () => {
-  voiceMuted = !voiceMuted;
-  muteBtn.textContent = voiceMuted ? "Unmute Voice" : "Mute Voice";
-});
-scanBtn.addEventListener("click", () => {
-  scanOn = !scanOn;
-  scanBtn.textContent = "Obstacle Scan: " + (scanOn ? "On" : "Off");
-  if (scanOn && vision && stream) startScanLoop(); else stopScanLoop();
-});
-backBtn.addEventListener("click", () => {
-  stopAll(); mode = null; teaching = null; prevFrame = null;
-  sessionEl.classList.add("hidden");
-  setupEl.classList.remove("hidden");
-  statusEl.textContent = "Choose how you want to talk to me.";
-});
-</script>
-</body>
-</html>
+  grab.width = 160;
+  grab.height = Math.round(160 * video.videoHeight / video.video
