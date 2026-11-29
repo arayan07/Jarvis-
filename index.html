@@ -8,23 +8,22 @@
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #04090f;
-    --panel: rgba(8, 24, 36, 0.78);
-    --line: rgba(0, 229, 255, 0.22);
-    --cyan: #00e5ff;
-    --cyan-soft: #7df9ff;
-    --green: #00ff9c;
-    --red: #ff3b5c;
-    --amber: #ffb84d;
-    --text: #d8f6ff;
-    --muted: #7aa3b5;
+    --bg: #0b0a10;
+    --panel: rgba(26, 21, 32, 0.82);
+    --line: rgba(255, 181, 71, 0.22);
+    --accent: #ffb547;
+    --accent-soft: #ffd98a;
+    --safe: #3ddc97;
+    --near: #ff4d6d;
+    --text: #fbf3e4;
+    --muted: #a79a86;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { min-height: 100%; }
   body {
     background:
-      radial-gradient(1100px 500px at 50% -10%, #0b3a4f 0%, transparent 60%),
-      radial-gradient(700px 400px at 100% 100%, #072636 0%, transparent 60%),
+      radial-gradient(1100px 500px at 50% -10%, #3a2a10 0%, transparent 60%),
+      radial-gradient(700px 400px at 100% 100%, #241a2e 0%, transparent 60%),
       var(--bg);
     color: var(--text);
     font-family: "Rajdhani", "Segoe UI", system-ui, sans-serif;
@@ -36,24 +35,24 @@
   .top {
     display: flex; align-items: center; justify-content: space-between;
     padding: 16px 24px; border-bottom: 1px solid var(--line);
-    background: rgba(4, 12, 18, 0.6); backdrop-filter: blur(8px);
+    background: rgba(11, 10, 16, 0.65); backdrop-filter: blur(8px);
     position: sticky; top: 0; z-index: 10;
   }
   .brand {
     display: flex; align-items: center; gap: 12px;
-    font-size: 20px; font-weight: 700; letter-spacing: 5px; color: var(--cyan-soft);
-    text-shadow: 0 0 14px rgba(0, 229, 255, 0.6);
+    font-size: 20px; font-weight: 700; letter-spacing: 5px; color: var(--accent-soft);
+    text-shadow: 0 0 14px rgba(255, 181, 71, 0.5);
   }
   .logo {
     width: 28px; height: 28px; border-radius: 50%;
-    border: 2px solid var(--cyan);
-    box-shadow: 0 0 14px var(--cyan), inset 0 0 8px rgba(0, 229, 255, 0.5);
+    border: 2px solid var(--accent);
+    box-shadow: 0 0 14px var(--accent), inset 0 0 8px rgba(255, 181, 71, 0.4);
     position: relative;
     animation: spin 8s linear infinite;
   }
   .logo::after {
     content: ""; position: absolute; inset: 6px; border-radius: 50%;
-    border-top: 2px solid var(--cyan-soft); border-bottom: 2px solid transparent;
+    border-top: 2px solid var(--accent-soft); border-bottom: 2px solid transparent;
   }
   @keyframes spin { to { transform: rotate(360deg); } }
 
@@ -62,16 +61,16 @@
     padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line);
     font-size: 14px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted);
   }
-  .pill.live { color: var(--green); border-color: rgba(0, 255, 156, 0.4); }
-  .pill.error { color: var(--red); border-color: rgba(255, 59, 92, 0.5); }
+  .pill.live { color: var(--safe); border-color: rgba(61, 220, 151, 0.45); }
+  .pill.error { color: var(--near); border-color: rgba(255, 77, 109, 0.55); }
 
   .dot {
     width: 9px; height: 9px; border-radius: 50%; background: var(--muted);
     flex-shrink: 0; display: inline-block;
   }
-  .dot.ready, .pill.live .dot { background: var(--green); box-shadow: 0 0 10px var(--green); }
-  .dot.loading { background: var(--amber); box-shadow: 0 0 10px var(--amber); animation: blink 1s infinite; }
-  .dot.error, .pill.error .dot { background: var(--red); box-shadow: 0 0 10px var(--red); }
+  .dot.ready, .pill.live .dot { background: var(--safe); box-shadow: 0 0 10px var(--safe); }
+  .dot.loading { background: var(--accent); box-shadow: 0 0 10px var(--accent); animation: blink 1s infinite; }
+  .dot.error, .pill.error .dot { background: var(--near); box-shadow: 0 0 10px var(--near); }
   @keyframes blink { 50% { opacity: 0.3; } }
 
   /* ---------- Layout ---------- */
@@ -81,7 +80,7 @@
   .start { text-align: center; padding: 40px 0 20px; }
   .hero {
     font-size: 40px; font-weight: 600; letter-spacing: 1px;
-    background: linear-gradient(90deg, #ffffff, var(--cyan));
+    background: linear-gradient(90deg, #ffffff, var(--accent));
     -webkit-background-clip: text; background-clip: text; color: transparent;
   }
   .sub { color: var(--muted); margin: 10px auto 34px; max-width: 560px; font-size: 18px; }
@@ -92,14 +91,15 @@
     display: flex; flex-direction: column; gap: 8px; font-family: inherit;
     transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
   }
-  .mode-card:hover { transform: translateY(-3px); border-color: var(--cyan); box-shadow: 0 10px 30px rgba(0, 229, 255, 0.15); }
+  .mode-card:hover { transform: translateY(-3px); border-color: var(--accent); box-shadow: 0 10px 30px rgba(255, 181, 71, 0.15); }
   .mode-ico {
     width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center;
-    background: rgba(0, 229, 255, 0.1); color: var(--cyan); font-size: 22px; margin-bottom: 6px;
+    background: rgba(255, 181, 71, 0.12); color: var(--accent); font-size: 22px; margin-bottom: 6px;
   }
   .mode-card strong { font-size: 22px; font-weight: 700; letter-spacing: 1px; }
   .mode-card span.desc { color: var(--muted); font-size: 16px; }
-  .fine { color: var(--muted); font-size: 14px; margin-top: 26px; }
+  .fine { color: var(--muted); font-size: 15px; margin-top: 26px; min-height: 22px; }
+  .fine.err { color: var(--near); }
 
   /* ---------- Session ---------- */
   .grid {
@@ -108,7 +108,7 @@
   }
   .stage-card {
     background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 10px;
-    box-shadow: 0 0 30px rgba(0, 229, 255, 0.08);
+    box-shadow: 0 0 30px rgba(255, 181, 71, 0.08);
   }
   .stage {
     position: relative; width: 100%; aspect-ratio: 4 / 3;
@@ -120,12 +120,12 @@
   #overlay { pointer-events: none; }
   .scanline {
     position: absolute; left: 0; right: 0; height: 2px; top: 0;
-    background: linear-gradient(90deg, transparent, var(--cyan), transparent);
-    box-shadow: 0 0 12px var(--cyan); opacity: 0.6;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    box-shadow: 0 0 12px var(--accent); opacity: 0.6;
     animation: sweep 4s linear infinite; pointer-events: none;
   }
   @keyframes sweep { 0% { top: 0; } 100% { top: 100%; } }
-  .corner { position: absolute; width: 26px; height: 26px; border: 2px solid var(--cyan); pointer-events: none; }
+  .corner { position: absolute; width: 26px; height: 26px; border: 2px solid var(--accent); pointer-events: none; }
   .tl { top: 10px; left: 10px; border-right: none; border-bottom: none; }
   .tr { top: 10px; right: 10px; border-left: none; border-bottom: none; }
   .bl { bottom: 10px; left: 10px; border-right: none; border-top: none; }
@@ -133,7 +133,7 @@
   .hud-top {
     position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
     display: flex; gap: 14px; font-size: 14px; letter-spacing: 1px; text-transform: uppercase;
-    background: rgba(0, 0, 0, 0.45); padding: 4px 14px; border-radius: 999px; color: var(--cyan-soft);
+    background: rgba(0, 0, 0, 0.5); padding: 4px 14px; border-radius: 999px; color: var(--accent-soft);
     white-space: nowrap; pointer-events: none;
   }
 
@@ -151,34 +151,32 @@
   .tog { display: flex; align-items: center; justify-content: space-between; cursor: pointer; font-size: 16px; }
   .tog input { display: none; }
   .tog .switch {
-    width: 44px; height: 24px; border-radius: 999px; background: #0c2330;
+    width: 44px; height: 24px; border-radius: 999px; background: #2a2230;
     border: 1px solid var(--line); position: relative; transition: background 0.2s;
   }
   .tog .switch::after {
     content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px;
     border-radius: 50%; background: var(--muted); transition: transform 0.2s, background 0.2s;
   }
-  .tog input:checked + .switch { background: rgba(0, 229, 255, 0.25); border-color: var(--cyan); }
-  .tog input:checked + .switch::after { transform: translateX(20px); background: var(--cyan); box-shadow: 0 0 8px var(--cyan); }
+  .tog input:checked + .switch { background: rgba(255, 181, 71, 0.25); border-color: var(--accent); }
+  .tog input:checked + .switch::after { transform: translateX(20px); background: var(--accent); box-shadow: 0 0 8px var(--accent); }
 
   .quick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .btn {
-    background: rgba(0, 229, 255, 0.06); color: var(--text); border: 1px solid var(--line);
+    background: rgba(255, 181, 71, 0.06); color: var(--text); border: 1px solid var(--line);
     padding: 11px 12px; border-radius: 12px; font: inherit; font-size: 16px; cursor: pointer;
     transition: all 0.15s; text-align: center;
   }
-  .btn:hover { border-color: var(--cyan); background: rgba(0, 229, 255, 0.14); color: #fff; }
-  .btn.primary { background: var(--cyan); color: #03121a; border-color: var(--cyan); font-weight: 700; }
-  .btn.primary:hover { background: var(--cyan-soft); }
-  .btn.ghost { background: transparent; }
-  .btn.full { grid-column: 1 / -1; }
+  .btn:hover { border-color: var(--accent); background: rgba(255, 181, 71, 0.14); color: #fff; }
+  .btn.primary { background: var(--accent); color: #1a1208; border-color: var(--accent); font-weight: 700; }
+  .btn.primary:hover { background: var(--accent-soft); }
 
   .chips { display: flex; flex-wrap: wrap; gap: 8px; min-height: 30px; }
   .chip {
     padding: 5px 12px; border-radius: 999px; font-size: 14px; letter-spacing: 0.5px;
-    background: rgba(0, 255, 156, 0.12); border: 1px solid rgba(0, 255, 156, 0.4); color: var(--green);
+    background: rgba(61, 220, 151, 0.12); border: 1px solid rgba(61, 220, 151, 0.45); color: var(--safe);
   }
-  .chip.near { background: rgba(255, 59, 92, 0.14); border-color: rgba(255, 59, 92, 0.55); color: #ff8aa0; }
+  .chip.near { background: rgba(255, 77, 109, 0.14); border-color: rgba(255, 77, 109, 0.6); color: #ff8aa0; }
   .empty { color: var(--muted); font-size: 15px; }
 
   /* ---------- Chat ---------- */
@@ -193,7 +191,7 @@
     max-width: 78%; padding: 10px 14px; border-radius: 16px; font-size: 16px; line-height: 1.45;
     white-space: pre-wrap; word-wrap: break-word;
   }
-  .msg.you { align-self: flex-end; background: rgba(0, 229, 255, 0.16); border: 1px solid rgba(0, 229, 255, 0.35); border-bottom-right-radius: 4px; }
+  .msg.you { align-self: flex-end; background: rgba(255, 181, 71, 0.16); border: 1px solid rgba(255, 181, 71, 0.4); border-bottom-right-radius: 4px; }
   .msg.jarvis { align-self: flex-start; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
   .msg .who { display: block; font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); margin-bottom: 3px; }
 
@@ -203,8 +201,8 @@
     border: 1px solid var(--line); border-radius: 999px; padding: 12px 20px;
     font: inherit; font-size: 17px; outline: none;
   }
-  #chatInput:focus { border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.12); }
-  #chatInput::placeholder { color: rgba(122, 163, 181, 0.8); }
+  #chatInput:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(255, 181, 71, 0.15); }
+  #chatInput::placeholder { color: rgba(167, 154, 134, 0.8); }
   .input-row .btn { border-radius: 999px; padding: 12px 26px; }
 
   @media (max-width: 860px) {
@@ -229,12 +227,12 @@
     <h1 class="hero">Good to see you, sir.</h1>
     <p class="sub">Choose how you want to talk. Your camera can spot objects and box them in view.</p>
     <div class="modes">
-      <button class="mode-card" id="chatModeBtn">
+      <button class="mode-card" id="chatModeBtn" type="button">
         <span class="mode-ico">&#x2328;</span>
         <strong>Chat</strong>
         <span class="desc">Type your questions and commands.</span>
       </button>
-      <button class="mode-card" id="voiceModeBtn">
+      <button class="mode-card" id="voiceModeBtn" type="button">
         <span class="mode-ico">&#x25CF;</span>
         <strong>Voice</strong>
         <span class="desc">Say "Jarvis" followed by your command. Jarvis answers out loud.</span>
@@ -248,7 +246,7 @@
     <div class="grid">
 
       <div class="stage-card">
-        <div class="stage" id="stage">
+        <div class="stage">
           <video id="cam" autoplay playsinline muted></video>
           <canvas id="overlay"></canvas>
           <div class="scanline"></div>
@@ -276,14 +274,14 @@
         <div class="panel">
           <h3>Quick actions</h3>
           <div class="quick">
-            <button class="btn" data-cmd="what do you see">What do you see</button>
-            <button class="btn" data-cmd="take a snapshot">Snapshot</button>
-            <button class="btn" data-cmd="what time is it">Time</button>
-            <button class="btn" data-cmd="what is the date today">Date</button>
-            <button class="btn" data-cmd="what colour is this">Colour</button>
-            <button class="btn" data-cmd="is anyone there">Motion</button>
-            <button class="btn" data-cmd="help">Help</button>
-            <button class="btn" data-cmd="open google">Google</button>
+            <button class="btn" type="button" data-cmd="what do you see">What do you see</button>
+            <button class="btn" type="button" data-cmd="take a snapshot">Snapshot</button>
+            <button class="btn" type="button" data-cmd="what time is it">Time</button>
+            <button class="btn" type="button" data-cmd="what is the date today">Date</button>
+            <button class="btn" type="button" data-cmd="what colour is this">Colour</button>
+            <button class="btn" type="button" data-cmd="is anyone there">Motion</button>
+            <button class="btn" type="button" data-cmd="help">Help</button>
+            <button class="btn" type="button" data-cmd="open google">Google</button>
           </div>
         </div>
 
@@ -294,8 +292,8 @@
 
         <div class="panel">
           <div class="quick">
-            <button class="btn" id="muteBtn">Mute voice</button>
-            <button class="btn" id="backBtn">End session</button>
+            <button class="btn" id="muteBtn" type="button">Mute voice</button>
+            <button class="btn" id="backBtn" type="button">End session</button>
           </div>
         </div>
       </aside>
@@ -319,7 +317,17 @@
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
 
 <script>
+// ---------- Helpers and error reporting ----------
 const $ = id => document.getElementById(id);
+
+// Any script error is shown in the header and start screen, so failures are never silent
+window.addEventListener("error", e => {
+  $("pillText").textContent = "Script error";
+  $("pill").className = "pill error";
+  $("startNote").className = "fine err";
+  $("startNote").textContent = "Error: " + e.message + " (line " + e.lineno + ")";
+});
+
 const video = $("cam"), overlay = $("overlay"), octx = overlay.getContext("2d"), grab = $("grab");
 const log = $("log"), chatInput = $("chatInput"), muteBtn = $("muteBtn");
 
@@ -379,7 +387,7 @@ function drawOverlay() {
   for (const d of detections) {
     const [x, y, w, h] = d.bbox;
     const near = isNear(d);
-    const color = near ? "#ff3b5c" : "#00ff9c";
+    const color = near ? "#ff4d6d" : "#3ddc97";
 
     if (showBoxes) {
       octx.strokeStyle = color;
@@ -392,7 +400,7 @@ function drawOverlay() {
       const ty = y > th ? y - th : y;
       octx.fillStyle = color;
       octx.fillRect(x, ty, tw, th);
-      octx.fillStyle = "#03121a";
+      octx.fillStyle = "#0b0a10";
       octx.fillText(label, x + 6, ty + fs);
     }
   }
@@ -481,16 +489,4 @@ function describeScene() {
   if (!$("optScan").checked) return "Object scanning is switched off, sir.";
   if (!detections.length) return "I see no objects in view, sir.";
   const counts = {};
-  for (const d of detections) counts[d.class] = (counts[d.class] || 0) + 1;
-  const parts = Object.entries(counts).map(([c, n]) => n + " " + c + (n > 1 ? "s" : ""));
-  const nearList = [...new Set(detections.filter(isNear).map(d => d.class))];
-  let out = "I can see " + parts.join(", ") + ", sir.";
-  if (nearList.length) out += " Close to you: " + nearList.join(", ") + ".";
-  return out;
-}
-
-// ---------- Camera tools ----------
-function frameFromCamera() {
-  if (!video.videoWidth) return null;
-  grab.width = 160;
-  grab.height = Math.round(160 * video.videoHeight / video.video
+  for (cons
