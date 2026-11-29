@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>J.A.R.V.I.S.</title>
+<style>
+  :root { --cyan: #00e5ff; --dark: #03080d; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(circle at center, #062a3a 0%, var(--dark) 70%);
+    color: var(--cyan);
+    font-family: "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 20px;
+  }
+  h1 { letter-spacing: 6px; font-weight: 300; margin-bottom: 6px; text-shadow: 0 0 12px var(--cyan); }
+  .status { font-size: 14px; opacity: 0.8; margin-bottom: 16px; }
+  .cam-wrap {
+    position: relative; width: min(640px, 95vw); aspect-ratio: 4/3;
+    border: 2px solid var(--cyan); border-radius: 16px;
+    box-shadow: 0 0 25px rgba(0,229,255,0.4); overflow: hidden;
+  }
+  video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+  .hud {
+    position: absolute; inset: 0; pointer-events: none;
+    background: repeating-linear-gradient(0deg, rgba(0,229,255,0.04) 0 2px, transparent 2px 4px);
+  }
+  .pulse {
+    width: 18px; height: 18px; border-radius: 50%; background: var(--cyan);
+    margin: 20px auto; box-shadow: 0 0 20px var(--cyan);
+    animation: pulse 1.5s infinite;
+  }
+  @keyframes pulse { 0%,100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.6); opacity: 0.4; } }
+  button {
+    background: transparent; color: var(--cyan); border: 1px solid var(--cyan);
+    padding: 12px 28px; border-radius: 30px; font-size: 16px; cursor: pointer; margin: 8px;
+  }
+  button:hover { background: rgba(0,229,255,0.15); }
+  #log {
+    margin-top: 16px; width: min(640px, 95vw); height: 180px; overflow-y: auto;
+    border: 1px solid rgba(0,229,255,0.3); border-radius: 10px; padding: 12px;
+    font-size: 15px; line-height: 1.5;
+  }
+  #log .you { color: #9ff; }
+  #log .jarvis { color: var(--cyan); }
+</style>
+</head>
+<body>
+
+<h1>J.A.R.V.I.S.</h1>
+<div class="status" id="status">Offline. Press Start to wake me up.</div>
+
+<div class="cam-wrap">
+  <video id="cam" autoplay playsinline muted></video>
+  <div class="hud"></div>
+</div>
+
+<div class="pulse" id="pulse" style="display:none"></div>
+
+<div>
+  <button id="startBtn">Start</button>
+  <button id="muteBtn" style="display:none">Mute Voice</button>
+</div>
+
+<div id="log"></div>
+
+<script>
+const video = document.getElementById("cam");
+const statusEl = document.getElementById("status");
+const logEl = document.getElementById("log");
+const startBtn = document.getElementById("startBtn");
+const muteBtn = document.getElementById("muteBtn");
+const pulse = document.getElementById("pulse");
+
+let micStream = null;        // kept open the whole time so the mic never switches off
+let recognition = null;
+let listening = false;
+let voiceMuted = false;
+let jarvisVoice = null;
+
+// ---------- Voice output ----------
+function pickVoice() {
+  const voices = speechSynthesis.getVoices();
+  jarvisVoice = voices.find(v => /en-IN/i.test(v.lang)) ||
+                voices.find(v => /en-GB/i.test(v.lang) && /male/i.test(v.name)) ||
+                voices.find(v => /^en/i.test(v.lang)) || null;
+}
+speechSynthesis.onvoiceschanged = pickVoice;
+
+function speak(text) {
+  addLog("jarvis", text);
+  if (voiceMuted) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.voice = jarvisVoice;
+  u.rate = 1;
+  u.pitch = 0.9;
+  speechSynthesis.speak(u);
+}
+
+function addLog(who, text) {
+  const div = document.createElement("div");
+  div.className = who;
+  div.textContent = (who === "jarvis" ? "JARVIS: " : "YOU: ") + text;
+  logEl.appendChild(div);
+  logEl.scrollTop = logEl.scrollHeight;
+}
+
+// ---------- Commands ----------
+function handleCommand(cmd) {
+  const c = cmd.toLowerCase();
+
+  if (/\b(hello|hi|hey|hello jarvis)\b/.test(c)) {
+    speak("Hello sir. At your service. How may I help you?");
+  } else if (/\b(time)\b/.test(c)) {
+    speak("The time is " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) + ".");
+  } else if (/\b(date|day|today)\b/.test(c)) {
+    speak("Today is " + new Date().toLocaleDateString(undefined, { weekday: "long", year: "numeric", month: "long", day: "numeric" }) + ".");
+  } else if (/\b(take a photo|take photo|capture|snapshot)\b/.test(c)) {
+    takeSnapshot();
+  } else if (/\b(open youtube)\b/.test(c)) {
+    speak("Opening YouTube.");
+    window.open("https://www.youtube.com", "_blank");
+  } else if (/\b(open google)\b/.test(c)) {
+    speak("Opening Google.");
+    window.open("https://www.google.com", "_blank");
+  } else if (/\b(search for|search)\b/.test(c)) {
+    const q = c.replace(/.*search( for)?/, "").trim();
+    speak("Searching for " + q + ".");
+    window.open("https://www.google.com/search?q=" + encodeURIComponent(q), "_blank");
+  } else if (/\b(mute)\b/.test(c)) {
+    voiceMuted = true; muteBtn.style.display = "inline-block"; muteBtn.textContent = "Unmute Voice";
+    addLog("jarvis", "Voice muted.");
+  } else if (/\b(unmute)\b/.test(c)) {
+    voiceMuted = false; muteBtn.textContent = "Mute Voice";
+    speak("Voice restored.");
+  } else if (/\b(thank you|thanks)\b/.test(c)) {
+    speak("You are welcome, sir.");
+  } else {
+    speak("I did not understand that command. Try asking the time, the date, or to take a photo.");
+  }
+}
+
+function takeSnapshot() {
+  const canvas = document.createElement("canvas");
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  canvas.getContext("2d").drawImage(video, 0, 0);
+  const a = document.createElement("a");
+  a.href = canvas.toDataURL("image/png");
+  a.download = "jarvis_snapshot_" + Date.now() + ".png";
+  a.click();
+  speak("Snapshot captured.");
+}
+
+// ---------- Speech recognition (always listening) ----------
+function startRecognition() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    statusEl.textContent = "Speech recognition is not supported in this browser. Use Chrome or Edge.";
+    return;
+  }
+  recognition = new SR();
+  recognition.continuous = true;
+  recognition.interimResults = false;
+  recognition.lang = "en-IN";   // change to "hi-IN" for Hindi, or keep en-IN for Hinglish
+
+  recognition.onresult = (event) => {
+    const result = event.results[event.results.length - 1];
+    if (!result.isFinal) return;
+    let said = result[0].transcript.trim();
+    addLog("you", said);
+
+    // Require the wake word "Jarvis" before a command
+    const m = said.match(/jarvis[,.!?]?\s*(.*)/i);
+    if (m) {
+      const command = m[1].trim();
+      if (command) handleCommand(command);
+      else speak("Yes sir?");
+    }
+  };
+
+  // When the browser stops listening (it does this after silence),
+  // restart immediately. The mic stream stays open, so it never fully switches off.
+  recognition.onend = () => {
+    if (listening) {
+      try { recognition.start(); } catch (e) { setTimeout(() => listening && recognition.start(), 300); }
+    }
+  };
+
+  recognition.onerror = (e) => {
+    if (e.error === "not-allowed") {
+      statusEl.textContent = "Microphone permission denied. Allow it in your browser settings.";
+      listening = false;
+    }
+    // "no-speech" and "network" errors are fine; onend will restart.
+  };
+
+  listening = true;
+  recognition.start();
+}
+
+// ---------- Start ----------
+startBtn.addEventListener("click", async () => {
+  startBtn.style.display = "none";
+  try {
+    // Camera + mic permission in one prompt. Mic stream is never stopped.
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: "user" },
+      audio: { echoCancellation: true, noiseSuppression: true }
+    });
+    video.srcObject = stream;
+    micStream = new MediaStream(stream.getAudioTracks());
+    micStream.getAudioTracks().forEach(t => t.enabled = true);
+
+    pickVoice();
+    pulse.style.display = "block";
+    muteBtn.style.display = "inline-block";
+    muteBtn.addEventListener("click", () => {
+      voiceMuted = !voiceMuted;
+      muteBtn.textContent = voiceMuted ? "Unmute Voice" : "Mute Voice";
+    });
+
+    statusEl.textContent = "Online. Say \"Jarvis\" followed by a command.";
+    startRecognition();
+    speak("Systems online. Good to see you, sir.");
+  } catch (err) {
+    statusEl.textContent = "Could not access camera or microphone: " + err.message;
+    startBtn.style.display = "inline-block";
+  }
+});
+
+// Keep the page awake so the mic and camera keep running
+if ("wakeLock" in navigator) {
+  navigator.wakeLock.request("screen").catch(() => {});
+}
+</script>
+</body>
+  </html>
