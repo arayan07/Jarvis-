@@ -328,6 +328,11 @@ window.addEventListener("error", e => {
   $("startNote").textContent = "Error: " + e.message + " (line " + e.lineno + ")";
 });
 
+// ---------- Browser feature checks (voice is optional) ----------
+const synth = ("speechSynthesis" in window) ? window.speechSynthesis : null;
+const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+const HAS_SPEAK = !!(synth && window.SpeechSynthesisUtterance);
+
 const video = $("cam"), overlay = $("overlay"), octx = overlay.getContext("2d"), grab = $("grab");
 const log = $("log"), chatInput = $("chatInput"), muteBtn = $("muteBtn");
 
@@ -336,7 +341,8 @@ let voiceMuted = false, jarvisVoice = null, teaching = null, prevFrame = null;
 let model = null, detections = [], detectTimer = null, busyDetect = false;
 let lastWarn = 0, frameCount = 0, fpsStart = Date.now(), lastChipKey = "";
 const LEARN_KEY = "jarvisLearned";
-let learned = JSON.parse(localStorage.getItem(LEARN_KEY) || "[]");
+let learned = [];
+try { learned = JSON.parse(localStorage.getItem(LEARN_KEY) || "[]"); } catch (e) { learned = []; }
 
 // ---------- Status ----------
 function setPill(text, cls) {
@@ -483,10 +489,4 @@ function warnNear() {
   reply("Caution, sir. " + names + " close ahead.");
 }
 
-function describeScene() {
-  if (!stream) return "The camera is off, sir.";
-  if (!model) return "The object model is not ready yet, sir. Check the Vision panel for its status.";
-  if (!$("optScan").checked) return "Object scanning is switched off, sir.";
-  if (!detections.length) return "I see no objects in view, sir.";
-  const counts = {};
-  for (cons
+function 
